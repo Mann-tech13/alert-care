@@ -1,0 +1,11 @@
+{
+  "name": "carecircle",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "24.x"
+  }
+}
