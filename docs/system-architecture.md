@@ -1,26 +1,35 @@
 # CareCircle — System architecture v2.0
+
 14 November 2026 | Companion to PRD, DB and API v2.0
 
 ## Topology
+
 React/Vite/TypeScript/Tailwind shared web and Capacitor Android → HTTPS /api/v1 → NestJS API → PostgreSQL/Prisma. Separate NestJS worker process from same repository claims PostgreSQL jobs → FCM → Android. Resend provides OTP and invitation emails. Web dashboard uses REST, no web push. No locally scheduled alarms, Redis, external queue, S3 or microservices. Managed static hosting, managed API, always-on worker and managed PostgreSQL; separate staging/production credentials and databases.
 
 ## Repository and modules
+
 npm workspaces: apps/frontend, apps/backend, packages/shared (only actual shared contracts), docs. One lockfile. Domain modules Auth, Users, Families (memberships/invitations), ParentAccess (profiles/grants/requests/consent), Medications (schedules), Doses, Alerts, FollowUps, Devices, Audit, Database, Worker. Modules expose services; controllers do validation/authorization and delegate. Worker uses same domain services, no public worker endpoints. Alert infrastructure generic through typed subject reference, medication domain stays distinct; later tasks can reuse delivery, jobs and devices without medication state coupling.
 
 ## Identity and authorization
+
 Proposed baseline: 6-digit secure random OTP, keyed digest, five-minute expiry, five verification attempts, 60s resend cooldown, email/IP/device throttling; generic request response. Single-use consume + session creation transaction. Web opaque Secure HttpOnly session cookie (same-site deployment; CSRF token/origin checks for mutations); Android short-lived access token (15min), rotating opaque refresh credential in OS-backed secure storage, server revocation and reuse detection; 30-day absolute session lifetime. These security defaults are engineering recommendations, not independently approved product values. Never log tokens or health details. Restricted CORS, HTTPS, DTO whitelist and request IDs. Server resolves tenant/profile from records; active membership + role + current grants, own-profile checks. Multi-role, one active Parent profile globally, no impersonation. Role context is UX only. Recheck eligibility on every protected operation, transactionally for sensitive writes. Revocation invalidates queued intents and caches; already delivered/in-flight push cannot be recalled.
 
 ## Scheduling and consistency
+
 Activation transaction saves medication, schedules, distinct times, selected eligible recipients, occurrences and alert jobs. Daily/selected weekdays in schedule IANA timezone; UTC instants for jobs; default Asia/Kolkata. Proposed DST rule: skip nonexistent local time; choose earlier instant for repeated local time, document/test. Materialize 14 local calendar days including today, replenish daily with durable recurring job. Unique(schedule_id, scheduled_at_utc); snapshot instructions and policy; version for stale work. Update eligible future rows, cancel obsolete rows, reactivate same future identity if needed with revision increment. Past/due rows retain snapshots. No past catch-up on activation/resume; pause/archive cancels future occurrences and pending reminders (including due-dose pending alerts). Elapsed response history remains available with current authorization. Avoid creating large unbounded transactions: enforce configured limits. Parent leave stops future work and invalidates grants.
 
 ## Dose state and alert policy
+
 SCHEDULED → DUE → UNCONFIRMED at confirmation deadline (30 minutes proposed for gentle/confirmation; configured grace for follow-up); DUE/UNCONFIRMED → TAKEN_REPORTED or SKIPPED_REPORTED within seven days of scheduled instant. Corrections append events, taken ↔ skipped. Future SCHEDULED can become CANCELLED. No DEFERRED, no snooze. Time-based state is computed from server clock even if worker delayed; reconcile stored projection. Taken/skipped cancel pending repeat and follow-up. Gentle no-response shown neutrally. One optional automatic repeat (proposed 10min after due, before deadline), one follow-up round per selected recipient after grace if no response. 60-minute expiry from each alert due time; FCM TTL remaining validity. Alert success separate from dose. Follow-up may occur even if initial push never reached device; copy says no response recorded, never missed.
 
 ## Durable jobs and fanout
+
 Persist jobs in same transaction as domain changes; no volatile timers. Claim due rows with SELECT FOR UPDATE SKIP LOCKED, set unique lease owner/claim token, lease expiry, attempt count, commit before external I/O. Revalidate occurrence version/status, schedule/medication active, profile/member/grant and selected recipient immediately before each send. Each logical alert per recipient and purpose uses stable dedupe key; version/revision invalidates stale jobs. Device attempts per installation; retry transient failures only for failed/unknown devices, not accepted devices. Maximum three attempts per device proposed; exponential backoff with jitter within expiry. Record UNKNOWN for ambiguous external outcome; duplicate visible pushes possible. Lease fencing prevents stale worker overwrites; recover expired claims; idempotent job completion; monitor terminal failures. Do not hold transaction open across FCM call. Race between recheck and external send remains possible; use generic payload with opaque IDs and fetch authorized current state on open. No claim of exact time or delivery/read.
 
 ## Devices and privacy
+
 Stable installation ID, globally unique FCM token, authenticated binding to current user/session; rebind atomically on account switch, invalidate prior association. Notify all active eligible Android installations. Logout/revoke associated session disables relevant registrations; permanent token errors deactivate token. Push permission state and token registration separate; OS channels for sound/vibration. No sensitive lock-screen content, no OTP or health data in emails/logs. Read notifications means explicit in-app read only, not FCM delivery. Clear protected cache on logout/workspace change/revocation; revalidate when entering notification deep link; no durable offline response queue.
 
 ## Operations and delivery
+
 Health endpoint, separate readiness checks for DB/worker; structured redacted logs, metrics for API latency/errors, OTP failures, queue lag/backlog, FCM acceptance/errors, retries/expiry and token churn. Alerts to operators on worker downtime. Backup/restore drills, least-privilege DB credentials, migration review, secret management. Pilot p95 API <500ms, dispatch lag <30s under healthy conditions, 99.5% service availability targets. Validate Android push POC early; scaffold → DB → auth → family/consent → medication/doses → alerts/follow-ups → frontend/Android → pilot. Open gates: hosting/provider and Android version matrix; job implementation selection; retention/deletion legal review, load limits and security test. Do not claim these have been validated.

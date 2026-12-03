@@ -21,12 +21,9 @@ describe("Health endpoint (e2e)", () => {
   });
 
   it("GET /api/v1/health returns the liveness response", async () => {
-    await request(app.getHttpServer())
-      .get("/api/v1/health")
-      .expect(200)
-      .expect({
-        status: "ok",
-        service: "carecircle-api",
-      });
+    await request(app.getHttpServer()).get("/api/v1/health").expect(200).expect({
+      status: "ok",
+      service: "carecircle-api",
+    });
   });
 });
