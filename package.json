@@ -16,7 +16,11 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspace=@carecircle/backend",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:status": "docker compose ps"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

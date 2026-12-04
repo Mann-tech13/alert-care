@@ -101,3 +101,55 @@ a {
   font-size: clamp(1rem, 3.5vw, 1.25rem);
   line-height: 1.6;
 }
+
+.connection-status {
+  display: flex;
+  min-height: 2.25rem;
+  margin-top: 2rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.connection-badge {
+  display: inline-flex;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 999px;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.connection-badge.checking {
+  color: var(--cc-text-secondary);
+  background: var(--cc-background);
+}
+
+.connection-badge.connected {
+  color: #18794e;
+  background: #eaf7f1;
+}
+
+.connection-badge.unavailable {
+  color: #a13d3d;
+  background: #fceaea;
+}
+
+.connection-message {
+  width: 100%;
+  color: var(--cc-text-secondary);
+  font-size: 0.875rem;
+}
+
+.retry-button {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--cc-primary);
+  border-radius: 0.625rem;
+  color: var(--cc-primary);
+  background: var(--cc-surface);
+  cursor: pointer;
+  font-weight: 700;
+}
