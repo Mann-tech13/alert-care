@@ -107,10 +107,10 @@ Prisma models and migrations are versioned in `apps/backend/prisma`. Generating 
 Create a draft migration without applying it:
 
 ```sh
-npm run db:migrate:create --workspace=@carecircle/backend -- --name add_family_membership_consent
+npm run db:migrate:create --workspace=@carecircle/backend -- --name add_medication_scheduling_doses
 ```
 
-Use a descriptive name for each migration, for example `add_family_membership_consent`. Inspect the generated SQL at `apps/backend/prisma/migrations/<timestamp>_<migration_name>/migration.sql`. Review created tables, enum and extension objects, defaults, indexes, constraints, foreign keys, and any destructive statements before applying it. If Prisma reports drift or unexpected existing objects, stop and investigate rather than resetting or pushing the schema.
+Use a descriptive name for each migration, for example `add_medication_scheduling_doses`. Inspect the generated SQL at `apps/backend/prisma/migrations/<timestamp>_<migration_name>/migration.sql`. Review created tables, enum and extension objects, defaults, indexes, constraints, foreign keys, and any destructive statements before applying it. If Prisma reports drift or unexpected existing objects, stop and investigate rather than resetting or pushing the schema.
 
 Apply reviewed migrations to the configured local development database, regenerate the client, and inspect migration status:
 
@@ -134,6 +134,20 @@ Access scopes are the PostgreSQL enum `VIEW`, `MANAGE`, and `FOLLOWUP`, stored a
 
 `consent_records` has restrictive foreign keys and no update/delete trigger. Append-only behavior is therefore an application persistence contract, not a database-enforced immutability guarantee. `event_type` remains text because the finalized database design names grant/modify/revoke events but does not define a closed event enum.
 
+#### Medication, schedules, and dose history
+
+The medication migration adds six tables: `medications`, `medication_schedules`, `medication_schedule_times`, `schedule_followup_recipients`, `dose_occurrences`, and `dose_response_events`. All tenant-owned links use restrictive composite foreign keys. `medication_schedules.parent_id` intentionally repeats the medication's parent ID so the database can enforce the complete workspace → parent → medication → schedule → occurrence ownership chain. Composite unique keys and foreign keys reject a schedule whose parent differs from its medication and an occurrence whose parent differs from its schedule.
+
+Schedules store ISO weekdays as integer arrays from 1 (Monday) through 7 (Sunday). `DAILY` requires an empty array; `WEEKLY` requires one or more distinct valid days. SQL checks enforce date ordering, positive versions, reminder-mode consistency, grace choices, and repeat timing. `GENTLE` does not permit repeat or grace settings. `CONFIRMATION_REQUESTED` has a 30-minute confirmation window; an enabled repeat must be positive and precede it. `FAMILY_FOLLOWUP` requires grace of 15, 30, 60, or 120 minutes, and any repeat must precede that grace deadline. The database does not default the repeat interval; an enabled repeat must provide `repeat_minutes`. The approved 30-minute family grace default is a creation-policy default for a future service, not a database default.
+
+Local schedule times use PostgreSQL `TIME(0)` and are not UTC instants. The database rejects seconds so stored values match the API's `HH:mm` representation. Local dates use PostgreSQL `DATE`; scheduled instants and deadlines use `TIMESTAMPTZ`. Prisma represents PostgreSQL `DATE` and `TIME` through JavaScript `Date` values: future services must preserve the calendar/time components explicitly and must not apply machine-local timezone conversion to them. IANA timezone validity, daylight-saving handling, no-catch-up rules, occurrence generation, schedule reconciliation, and snapshot construction belong to future scheduling services.
+
+Follow-up recipients are constrained to a schedule and member in the same workspace, with one row per schedule/member. Membership status, eligible role, active parent-specific consent, `VIEW` plus `FOLLOWUP` scopes, reminder-mode eligibility, and consent revocation must be rechecked transactionally at activation and dispatch. No membership or Admin role alone grants permission to send follow-ups.
+
+Occurrences preserve schedule/version values, UTC and local date/time context, status, a required confirmation deadline, and JSONB medication/policy snapshots. Unique `(schedule_id, scheduled_at_utc)` prevents duplicate occurrence identities. Dose response events allow `TAKEN` and `SKIPPED`, retain optional previous status and client time, and use an occurrence/actor/idempotency-key unique constraint so corrections can create later events. Foreign keys restrict deletion, but no trigger prevents direct event updates/deletes; append-only response history is an application persistence contract. Actor authorization, the seven-day response/correction window, expected-version checks, valid state transitions, and atomic event/projection writes remain service responsibilities.
+
+Additional indexes support medication lookup by workspace/parent/status, schedule lookup by workspace/medication/status, occurrence lookup by workspace/parent/time and workspace/status/time, and response history by workspace/occurrence/recording time. Local-time and recipient uniqueness indexes also cover their schedule lookup prefixes; no extra duplicate lookup indexes are needed.
+
 #### Isolated database integration tests
 
 Integration tests require a dedicated PostgreSQL database and an explicit `TEST_DATABASE_URL`. Create a separate local database (for example `carecircle_test`) once; never point this URL at the developer database. The test runner refuses database names that do not end in `_test` and rejects a URL matching the configured development database. The tests only remove rows by IDs they created.
@@ -151,7 +165,7 @@ Remove-Item Env:TEST_DATABASE_URL
 
 The temporary `DATABASE_URL` override ensures migrations target the test database; integration tests connect only through `TEST_DATABASE_URL`. If using another shell, set the same two variables for the migration command, then run the test command with `TEST_DATABASE_URL` set. Do not run integration tests against the development database.
 
-The integration command runs both identity and family/consent suites. The family/consent suite verifies composite tenant foreign keys, partial uniqueness, role links, parent/member identity matching, scope checks, revocation history, and targeted cleanup. The expected development schema has 12 application tables across the first two migrations, plus `_prisma_migrations`.
+The integration command runs identity, family/consent, and medication/scheduling/dose suites. The family suite verifies composite tenant foreign keys, partial uniqueness, role links, parent/member identity matching, scope checks, revocation history, and targeted cleanup. The medication suite verifies local-date/time persistence, lifecycle and row-local checks, schedule uniqueness, tenant and parent ownership, snapshots, response history, and targeted cleanup. The expected development schema has 18 application tables across the identity, family/consent, and medication migrations, plus `_prisma_migrations`.
 
 `GET /api/v1/health` is a liveness check and does not query PostgreSQL. `GET /api/v1/health/ready` executes `SELECT 1` and returns HTTP 200 when PostgreSQL is reachable or a generic HTTP 503 error when it is unavailable or times out. The readiness response does not include credentials or internal database errors.
 

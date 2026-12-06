@@ -80,6 +80,56 @@ enum AccessScope {
   @@map("access_scope")
 }
 
+enum MedicationStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+
+  @@map("medication_status")
+}
+
+enum RecurrenceType {
+  DAILY
+  WEEKLY
+
+  @@map("recurrence_type")
+}
+
+enum ReminderMode {
+  GENTLE
+  CONFIRMATION_REQUESTED
+  FAMILY_FOLLOWUP
+
+  @@map("reminder_mode")
+}
+
+enum MedicationScheduleStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+  ARCHIVED
+
+  @@map("medication_schedule_status")
+}
+
+enum DoseOccurrenceStatus {
+  SCHEDULED
+  DUE
+  UNCONFIRMED
+  TAKEN_REPORTED
+  SKIPPED_REPORTED
+  CANCELLED
+
+  @@map("dose_occurrence_status")
+}
+
+enum DoseResponseAction {
+  TAKEN
+  SKIPPED
+
+  @@map("dose_response_action")
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique(map: "users_email_key") @db.Citext
@@ -89,10 +139,11 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions          Session[]
-  memberships       WorkspaceMember[]
-  createdWorkspaces FamilyWorkspace[] @relation("WorkspaceCreator")
-  parentProfiles    ParentProfile[]
+  sessions           Session[]
+  memberships        WorkspaceMember[]
+  createdWorkspaces  FamilyWorkspace[]   @relation("WorkspaceCreator")
+  parentProfiles     ParentProfile[]
+  doseResponseEvents DoseResponseEvent[]
 
   @@map("users")
 }
@@ -138,13 +189,19 @@ model FamilyWorkspace {
   createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  creator        User                   @relation("WorkspaceCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  members        WorkspaceMember[]
-  invitations    WorkspaceInvitation[]
-  parentProfiles ParentProfile[]
-  accessRequests ProfileAccessRequest[]
-  accessGrants   ProfileAccessGrant[]
-  consentRecords ConsentRecord[]
+  creator                    User                        @relation("WorkspaceCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  members                    WorkspaceMember[]
+  invitations                WorkspaceInvitation[]
+  parentProfiles             ParentProfile[]
+  accessRequests             ProfileAccessRequest[]
+  accessGrants               ProfileAccessGrant[]
+  consentRecords             ConsentRecord[]
+  medications                Medication[]
+  medicationSchedules        MedicationSchedule[]
+  medicationScheduleTimes    MedicationScheduleTime[]
+  scheduleFollowupRecipients ScheduleFollowupRecipient[]
+  doseOccurrences            DoseOccurrence[]
+  doseResponseEvents         DoseResponseEvent[]
 
   @@map("family_workspaces")
 }
@@ -159,16 +216,17 @@ model WorkspaceMember {
   createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace            FamilyWorkspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  user                 User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  roles                WorkspaceMemberRole[]
-  parentProfiles       ParentProfile[]
-  createdInvitations   WorkspaceInvitation[]  @relation("InvitationCreator")
-  requestedAccess      ProfileAccessRequest[] @relation("RequestRequester")
-  receivedAccessGrants ProfileAccessGrant[]   @relation("GrantRecipient")
-  issuedAccessGrants   ProfileAccessGrant[]   @relation("GrantIssuer")
-  consentAsActor       ConsentRecord[]        @relation("ConsentActor")
-  consentAsRecipient   ConsentRecord[]        @relation("ConsentRecipient")
+  workspace                  FamilyWorkspace             @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user                       User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  roles                      WorkspaceMemberRole[]
+  parentProfiles             ParentProfile[]
+  createdInvitations         WorkspaceInvitation[]       @relation("InvitationCreator")
+  requestedAccess            ProfileAccessRequest[]      @relation("RequestRequester")
+  receivedAccessGrants       ProfileAccessGrant[]        @relation("GrantRecipient")
+  issuedAccessGrants         ProfileAccessGrant[]        @relation("GrantIssuer")
+  consentAsActor             ConsentRecord[]             @relation("ConsentActor")
+  consentAsRecipient         ConsentRecord[]             @relation("ConsentRecipient")
+  scheduleFollowupRecipients ScheduleFollowupRecipient[] @relation("ScheduleFollowupMember")
 
   @@unique([workspaceId, userId], map: "workspace_members_workspace_user_key")
   @@unique([workspaceId, id], map: "workspace_members_workspace_id_key")
@@ -239,12 +297,14 @@ model ParentProfile {
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workspace      FamilyWorkspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  member         WorkspaceMember        @relation(fields: [workspaceId, memberId, userId], references: [workspaceId, id, userId], onDelete: Restrict, onUpdate: Cascade)
-  user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  accessRequests ProfileAccessRequest[]
-  accessGrants   ProfileAccessGrant[]
-  consentRecords ConsentRecord[]
+  workspace       FamilyWorkspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member          WorkspaceMember        @relation(fields: [workspaceId, memberId, userId], references: [workspaceId, id, userId], onDelete: Restrict, onUpdate: Cascade)
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  accessRequests  ProfileAccessRequest[]
+  accessGrants    ProfileAccessGrant[]
+  consentRecords  ConsentRecord[]
+  medications     Medication[]
+  doseOccurrences DoseOccurrence[]
 
   @@unique([workspaceId, userId], map: "parent_profiles_workspace_user_key")
   @@unique([workspaceId, id], map: "parent_profiles_workspace_id_key")
@@ -316,4 +376,136 @@ model ConsentRecord {
   actor           WorkspaceMember     @relation("ConsentActor", fields: [workspaceId, actorUserId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Cascade)
 
   @@map("consent_records")
+}
+
+model Medication {
+  id               String           @id @default(uuid()) @db.Uuid
+  workspaceId      String           @map("workspace_id") @db.Uuid
+  parentId         String           @map("parent_id") @db.Uuid
+  name             String
+  doseInstructions String           @map("dose_instructions")
+  notes            String?
+  status           MedicationStatus
+  version          Int
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent    ParentProfile        @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  schedules MedicationSchedule[]
+
+  @@unique([workspaceId, id, parentId], map: "medications_workspace_id_parent_key")
+  @@index([workspaceId, parentId, status], map: "medications_workspace_parent_status_idx")
+  @@map("medications")
+}
+
+model MedicationSchedule {
+  id             String                   @id @default(uuid()) @db.Uuid
+  workspaceId    String                   @map("workspace_id") @db.Uuid
+  medicationId   String                   @map("medication_id") @db.Uuid
+  parentId       String                   @map("parent_id") @db.Uuid
+  recurrenceType RecurrenceType           @map("recurrence_type")
+  weekdays       Int[]
+  timezone       String
+  startDate      DateTime                 @map("start_date") @db.Date
+  endDate        DateTime?                @map("end_date") @db.Date
+  mode           ReminderMode
+  graceMinutes   Int?                     @map("grace_minutes")
+  repeatEnabled  Boolean                  @map("repeat_enabled")
+  repeatMinutes  Int?                     @map("repeat_minutes")
+  status         MedicationScheduleStatus
+  version        Int
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace          FamilyWorkspace             @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medication         Medication                  @relation(fields: [workspaceId, medicationId, parentId], references: [workspaceId, id, parentId], onDelete: Restrict, onUpdate: Cascade)
+  times              MedicationScheduleTime[]
+  followupRecipients ScheduleFollowupRecipient[]
+  occurrences        DoseOccurrence[]
+
+  @@unique([workspaceId, id], map: "medication_schedules_workspace_id_key")
+  @@unique([workspaceId, id, parentId], map: "medication_schedules_workspace_id_parent_key")
+  @@index([workspaceId, medicationId, status], map: "medication_schedules_workspace_medication_status_idx")
+  @@map("medication_schedules")
+}
+
+model MedicationScheduleTime {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  scheduleId  String   @map("schedule_id") @db.Uuid
+  localTime   DateTime @map("local_time") @db.Time(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedule  MedicationSchedule @relation(fields: [workspaceId, scheduleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, scheduleId, localTime], map: "medication_schedule_times_schedule_time_key")
+  @@map("medication_schedule_times")
+}
+
+model ScheduleFollowupRecipient {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  scheduleId  String   @map("schedule_id") @db.Uuid
+  memberId    String   @map("member_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedule  MedicationSchedule @relation(fields: [workspaceId, scheduleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  member    WorkspaceMember    @relation("ScheduleFollowupMember", fields: [workspaceId, memberId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, scheduleId, memberId], map: "schedule_followup_recipients_schedule_member_key")
+  @@map("schedule_followup_recipients")
+}
+
+model DoseOccurrence {
+  id                   String               @id @default(uuid()) @db.Uuid
+  workspaceId          String               @map("workspace_id") @db.Uuid
+  parentId             String               @map("parent_id") @db.Uuid
+  scheduleId           String               @map("schedule_id") @db.Uuid
+  scheduledAtUtc       DateTime             @map("scheduled_at_utc") @db.Timestamptz(6)
+  localDate            DateTime             @map("local_date") @db.Date
+  timezone             String
+  scheduleVersion      Int                  @map("schedule_version")
+  version              Int
+  status               DoseOccurrenceStatus
+  confirmationDeadline DateTime             @map("confirmation_deadline") @db.Timestamptz(6)
+  medicationSnapshot   Json                 @map("medication_snapshot") @db.JsonB
+  policySnapshot       Json                 @map("policy_snapshot") @db.JsonB
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace      FamilyWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent         ParentProfile       @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  schedule       MedicationSchedule  @relation(fields: [workspaceId, scheduleId, parentId], references: [workspaceId, id, parentId], onDelete: Restrict, onUpdate: Cascade)
+  responseEvents DoseResponseEvent[]
+
+  @@unique([workspaceId, id], map: "dose_occurrences_workspace_id_key")
+  @@unique([scheduleId, scheduledAtUtc], map: "dose_occurrences_schedule_instant_key")
+  @@index([workspaceId, parentId, scheduledAtUtc, id], map: "dose_occurrences_workspace_parent_time_idx")
+  @@index([workspaceId, status, scheduledAtUtc], map: "dose_occurrences_workspace_status_time_idx")
+  @@map("dose_occurrences")
+}
+
+model DoseResponseEvent {
+  id               String                @id @default(uuid()) @db.Uuid
+  workspaceId      String                @map("workspace_id") @db.Uuid
+  occurrenceId     String                @map("occurrence_id") @db.Uuid
+  actorUserId      String                @map("actor_user_id") @db.Uuid
+  action           DoseResponseAction
+  previousStatus   DoseOccurrenceStatus? @map("previous_status")
+  clientOccurredAt DateTime?             @map("client_occurred_at") @db.Timestamptz(6)
+  occurredAt       DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  idempotencyKey   String                @map("idempotency_key")
+
+  workspace  FamilyWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  occurrence DoseOccurrence  @relation(fields: [workspaceId, occurrenceId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  actor      User            @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([occurrenceId, actorUserId, idempotencyKey], map: "dose_response_events_occurrence_actor_key")
+  @@index([workspaceId, occurrenceId, occurredAt, id], map: "dose_response_events_workspace_history_idx")
+  @@map("dose_response_events")
 }
