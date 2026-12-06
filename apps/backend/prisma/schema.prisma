@@ -130,6 +130,73 @@ enum DoseResponseAction {
   @@map("dose_response_action")
 }
 
+enum AlertSubjectType {
+  DOSE
+
+  @@map("alert_subject_type")
+}
+
+enum AlertKind {
+  INITIAL
+  REPEAT
+  FAMILY_FOLLOWUP
+
+  @@map("alert_kind")
+}
+
+enum AlertIntentStatus {
+  PENDING
+  PROCESSING
+  RETRY_PENDING
+  SENT
+  FAILED
+  CANCELLED
+  EXPIRED
+
+  @@map("alert_intent_status")
+}
+
+enum NotificationAttemptStatus {
+  CREATED
+  PROVIDER_ACCEPTED
+  FAILED
+  UNKNOWN
+
+  @@map("notification_attempt_status")
+}
+
+enum DeviceInstallationStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("device_installation_status")
+}
+
+enum BackgroundJobType {
+  DISPATCH_ALERT
+
+  @@map("background_job_type")
+}
+
+enum BackgroundJobState {
+  PENDING
+  PROCESSING
+  RETRY_PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("background_job_state")
+}
+
+enum IdempotencyRecordStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+
+  @@map("idempotency_record_status")
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique(map: "users_email_key") @db.Citext
@@ -139,11 +206,15 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions           Session[]
-  memberships        WorkspaceMember[]
-  createdWorkspaces  FamilyWorkspace[]   @relation("WorkspaceCreator")
-  parentProfiles     ParentProfile[]
-  doseResponseEvents DoseResponseEvent[]
+  sessions               Session[]
+  memberships            WorkspaceMember[]
+  createdWorkspaces      FamilyWorkspace[]       @relation("WorkspaceCreator")
+  parentProfiles         ParentProfile[]
+  doseResponseEvents     DoseResponseEvent[]
+  deviceInstallations    DeviceInstallation[]
+  notificationPreference NotificationPreference?
+  auditEvents            AuditEvent[]
+  idempotencyRecords     IdempotencyRecord[]
 
   @@map("users")
 }
@@ -175,8 +246,10 @@ model Session {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deviceInstallations DeviceInstallation[] @relation("DeviceInstallationSession")
 
+  @@unique([userId, id], map: "sessions_user_id_id_key")
   @@index([userId], map: "sessions_user_id_idx")
   @@map("sessions")
 }
@@ -202,6 +275,9 @@ model FamilyWorkspace {
   scheduleFollowupRecipients ScheduleFollowupRecipient[]
   doseOccurrences            DoseOccurrence[]
   doseResponseEvents         DoseResponseEvent[]
+  alertIntents               AlertIntent[]
+  backgroundJobs             BackgroundJob[]
+  auditEvents                AuditEvent[]
 
   @@map("family_workspaces")
 }
@@ -227,6 +303,7 @@ model WorkspaceMember {
   consentAsActor             ConsentRecord[]             @relation("ConsentActor")
   consentAsRecipient         ConsentRecord[]             @relation("ConsentRecipient")
   scheduleFollowupRecipients ScheduleFollowupRecipient[] @relation("ScheduleFollowupMember")
+  receivedAlerts             AlertIntent[]               @relation("AlertIntentRecipient")
 
   @@unique([workspaceId, userId], map: "workspace_members_workspace_user_key")
   @@unique([workspaceId, id], map: "workspace_members_workspace_id_key")
@@ -483,6 +560,7 @@ model DoseOccurrence {
   parent         ParentProfile       @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
   schedule       MedicationSchedule  @relation(fields: [workspaceId, scheduleId, parentId], references: [workspaceId, id, parentId], onDelete: Restrict, onUpdate: Cascade)
   responseEvents DoseResponseEvent[]
+  alertIntents   AlertIntent[]
 
   @@unique([workspaceId, id], map: "dose_occurrences_workspace_id_key")
   @@unique([scheduleId, scheduledAtUtc], map: "dose_occurrences_schedule_instant_key")
@@ -509,4 +587,156 @@ model DoseResponseEvent {
   @@unique([occurrenceId, actorUserId, idempotencyKey], map: "dose_response_events_occurrence_actor_key")
   @@index([workspaceId, occurrenceId, occurredAt, id], map: "dose_response_events_workspace_history_idx")
   @@map("dose_response_events")
+}
+
+model AlertIntent {
+  id                String            @id @default(uuid()) @db.Uuid
+  workspaceId       String            @map("workspace_id") @db.Uuid
+  subjectType       AlertSubjectType  @map("subject_type")
+  subjectId         String            @map("subject_id") @db.Uuid
+  recipientUserId   String            @map("recipient_user_id") @db.Uuid
+  kind              AlertKind
+  dueAt             DateTime          @map("due_at") @db.Timestamptz(6)
+  expiresAt         DateTime          @map("expires_at") @db.Timestamptz(6)
+  dedupeKey         String            @unique(map: "alert_intents_dedupe_key_key") @map("dedupe_key")
+  occurrenceVersion Int               @map("occurrence_version")
+  status            AlertIntentStatus
+  readAt            DateTime?         @map("read_at") @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace       FamilyWorkspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  occurrence      DoseOccurrence        @relation(fields: [workspaceId, subjectId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  recipientMember WorkspaceMember       @relation("AlertIntentRecipient", fields: [workspaceId, recipientUserId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Cascade)
+  attempts        NotificationAttempt[]
+  jobs            BackgroundJob[]
+
+  @@unique([workspaceId, id], map: "alert_intents_workspace_id_key")
+  @@unique([workspaceId, id, recipientUserId], map: "alert_intents_workspace_id_recipient_key")
+  @@unique([workspaceId, subjectType, subjectId, recipientUserId, kind, occurrenceVersion], map: "alert_intents_logical_delivery_key")
+  @@index([status, dueAt, id], map: "alert_intents_dispatch_status_due_idx")
+  @@index([expiresAt, id], where: raw("\"status\" IN ('PENDING', 'PROCESSING', 'RETRY_PENDING')"), map: "alert_intents_expiry_status_expires_idx")
+  @@index([workspaceId, recipientUserId, dueAt, id], map: "alert_intents_workspace_recipient_history_idx")
+  @@map("alert_intents")
+}
+
+model NotificationAttempt {
+  id                String                    @id @default(uuid()) @db.Uuid
+  workspaceId       String                    @map("workspace_id") @db.Uuid
+  alertIntentId     String                    @map("alert_intent_id") @db.Uuid
+  installationId    String                    @map("installation_id") @db.Uuid
+  recipientUserId   String                    @map("recipient_user_id") @db.Uuid
+  attemptNo         Int                       @map("attempt_no")
+  status            NotificationAttemptStatus
+  providerMessageId String?                   @map("provider_message_id")
+  errorCode         String?                   @map("error_code")
+  startedAt         DateTime                  @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime?                 @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  alertIntent  AlertIntent        @relation(fields: [workspaceId, alertIntentId, recipientUserId], references: [workspaceId, id, recipientUserId], onDelete: Restrict, onUpdate: Cascade)
+  installation DeviceInstallation @relation(fields: [installationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, alertIntentId, installationId, attemptNo], map: "notification_attempts_alert_installation_no_key")
+  @@map("notification_attempts")
+}
+
+model DeviceInstallation {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  installationKey    String                   @unique(map: "device_installations_installation_key_key") @map("installation_key")
+  userId             String                   @map("user_id") @db.Uuid
+  sessionId          String                   @map("session_id") @db.Uuid
+  platform           String
+  fcmTokenCiphertext Bytes?                   @map("fcm_token_ciphertext") @db.ByteA
+  fcmTokenHmac       Bytes?                   @map("fcm_token_hmac") @db.ByteA
+  permissionStatus   String                   @map("permission_status")
+  status             DeviceInstallationStatus
+  lastSeenAt         DateTime                 @map("last_seen_at") @db.Timestamptz(6)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  session              Session               @relation("DeviceInstallationSession", fields: [userId, sessionId], references: [userId, id], onDelete: Restrict, onUpdate: Cascade)
+  notificationAttempts NotificationAttempt[]
+
+  @@unique([fcmTokenHmac], where: raw("\"fcm_token_hmac\" IS NOT NULL"), map: "device_installations_fcm_token_hmac_key")
+  @@index([userId, status], map: "device_installations_user_status_idx")
+  @@map("device_installations")
+}
+
+model NotificationPreference {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @unique(map: "notification_preferences_user_id_key") @map("user_id") @db.Uuid
+  soundEnabled     Boolean  @map("sound_enabled")
+  vibrationEnabled Boolean  @map("vibration_enabled")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model BackgroundJob {
+  id            String             @id @default(uuid()) @db.Uuid
+  workspaceId   String             @map("workspace_id") @db.Uuid
+  alertIntentId String             @unique(map: "background_jobs_alert_intent_id_key") @map("alert_intent_id") @db.Uuid
+  jobType       BackgroundJobType  @map("job_type")
+  dedupeKey     String             @unique(map: "background_jobs_dedupe_key_key") @map("dedupe_key")
+  payload       Json               @default("{}") @db.JsonB
+  dueAt         DateTime           @map("due_at") @db.Timestamptz(6)
+  state         BackgroundJobState
+  attemptCount  Int                @map("attempt_count")
+  claimToken    String?            @map("claim_token") @db.Uuid
+  leaseUntil    DateTime?          @map("lease_until") @db.Timestamptz(6)
+  lastError     String?            @map("last_error")
+  completedAt   DateTime?          @map("completed_at") @db.Timestamptz(6)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace   FamilyWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  alertIntent AlertIntent     @relation(fields: [workspaceId, alertIntentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([claimToken], where: raw("\"claim_token\" IS NOT NULL"), map: "background_jobs_claim_token_key")
+  @@index([dueAt, id], where: raw("\"state\" IN ('PENDING', 'RETRY_PENDING')"), map: "background_jobs_due_state_idx")
+  @@index([leaseUntil, id], where: raw("\"state\" = 'PROCESSING'"), map: "background_jobs_processing_lease_idx")
+  @@map("background_jobs")
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id") @db.Uuid
+  requestId   String?  @map("request_id")
+  metadata    Json     @db.JsonB
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor     User?            @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([workspaceId, occurredAt, id], map: "audit_events_workspace_history_idx")
+  @@map("audit_events")
+}
+
+model IdempotencyRecord {
+  id              String                  @id @default(uuid()) @db.Uuid
+  actorUserId     String                  @map("actor_user_id") @db.Uuid
+  operation       String
+  key             String
+  requestHash     String                  @map("request_hash")
+  resultReference String?                 @map("result_reference")
+  status          IdempotencyRecordStatus @default(IN_PROGRESS)
+  expiresAt       DateTime                @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([actorUserId, operation, key], map: "idempotency_records_actor_operation_key")
+  @@index([expiresAt], where: raw("\"status\" IN ('COMPLETED', 'FAILED')"), map: "idempotency_records_expiry_idx")
+  @@map("idempotency_records")
 }

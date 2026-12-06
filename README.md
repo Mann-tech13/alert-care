@@ -112,6 +112,14 @@ npm run db:migrate:create --workspace=@carecircle/backend -- --name add_medicati
 
 Use a descriptive name for each migration, for example `add_medication_scheduling_doses`. Inspect the generated SQL at `apps/backend/prisma/migrations/<timestamp>_<migration_name>/migration.sql`. Review created tables, enum and extension objects, defaults, indexes, constraints, foreign keys, and any destructive statements before applying it. If Prisma reports drift or unexpected existing objects, stop and investigate rather than resetting or pushing the schema.
 
+`prisma migrate dev --create-only` requires an interactive terminal. From a non-interactive shell, Prisma's supported schema-diff workflow can render a draft without applying it (create the migration directory first):
+
+```sh
+npx prisma migrate diff --config apps/backend/prisma.config.ts --from-schema <previous-schema.prisma> --to-schema apps/backend/prisma/schema.prisma --script --output apps/backend/prisma/migrations/<timestamp>_<migration_name>/migration.sql
+```
+
+This command only renders SQL; it does not apply or mark the migration as applied. Review the SQL and add any required database-only constraints before deployment.
+
 Apply reviewed migrations to the configured local development database, regenerate the client, and inspect migration status:
 
 ```sh
@@ -146,6 +154,22 @@ Follow-up recipients are constrained to a schedule and member in the same worksp
 
 Occurrences preserve schedule/version values, UTC and local date/time context, status, a required confirmation deadline, and JSONB medication/policy snapshots. Unique `(schedule_id, scheduled_at_utc)` prevents duplicate occurrence identities. Dose response events allow `TAKEN` and `SKIPPED`, retain optional previous status and client time, and use an occurrence/actor/idempotency-key unique constraint so corrections can create later events. Foreign keys restrict deletion, but no trigger prevents direct event updates/deletes; append-only response history is an application persistence contract. Actor authorization, the seven-day response/correction window, expected-version checks, valid state transitions, and atomic event/projection writes remain service responsibilities.
 
+#### Alerts, notifications, jobs, audit, and idempotency
+
+The Step 2.7 migration adds only `alert_intents`, `notification_attempts`, `device_installations`, `notification_preferences`, `background_jobs`, `audit_events`, and `idempotency_records`, plus the `(user_id,id)` unique key on `sessions` needed for the device/session composite foreign key. Alert intents reference a dose occurrence and a member in the same workspace. Their database checks require a positive occurrence version and expiry exactly 60 minutes after `due_at`; service code still controls alert lifecycle, recipient eligibility, consent, delivery, and authorization.
+
+Device installations bind a user to a session owned by that same user. Token values are stored as application-layer authenticated ciphertext in `fcm_token_ciphertext` and a separate keyed HMAC digest in `fcm_token_hmac`; plaintext tokens and cryptographic keys are not stored. A partial unique index on non-null HMAC digests provides deterministic token uniqueness, and a check requires ciphertext and digest to be either both null or both present. Key management and rotation remain deployment/service responsibilities. Installation reassignment is allowed. Each notification attempt keeps an immutable `recipient_user_id` snapshot, is checked against the alert recipient and current installation owner on insertion, and remains valid after a later installation rebind. Attempt numbers must be positive; `CREATED` requires no `finished_at`, while the other attempt states require `finished_at >= started_at`. Database triggers preserve attempt identity fields; provider delivery outcomes and retry policy remain service responsibilities.
+
+Notification preference booleans are both required on insert and have no database defaults. The OS remains responsible for actual sound/vibration channel behavior.
+
+Background jobs are limited to `DISPATCH_ALERT` in this migration. Each job requires a workspace and alert reference, is unique per alert, and must use `DISPATCH_ALERT:{alertIntentId}` as its dedupe key. The JSONB payload defaults to `{}` and must be an object. Attempt counts cannot be negative. `PROCESSING` requires a unique claim token and lease deadline; other states require both fields to be null. Expired leases are stored values, not automatically recovered by the database. Job claiming, fencing, retries, and dispatch remain future worker responsibilities; maintenance job types are not included.
+
+Audit events support optional workspace and actor references, including system events with neither. Foreign keys restrict deletion of referenced users/workspaces. Audit metadata must not contain secrets, medication details, or other sensitive health content; database JSONB does not sanitize values. Like consent and dose-response history, append-only audit behavior is a future service contract: this migration does not prevent direct SQL updates or deletes.
+
+Idempotency records are unique by `(actor_user_id, operation, key)`. New rows start `IN_PROGRESS`; a database trigger permits transitions to `COMPLETED` or `FAILED`, and retry from `FAILED` to `IN_PROGRESS` only while the request hash remains unchanged. `COMPLETED` cannot transition to another status. The trigger does not implement same-key replay/conflict responses, transaction atomicity, crash recovery, or retention. Future services must retain terminal records for at least seven days from completion/failure; the database does not calculate or enforce that duration.
+
+Several checks and triggers above are custom PostgreSQL SQL and are not represented in Prisma schema syntax. Preserve them in future migrations and verify them against real PostgreSQL; do not rely on Prisma Client validation as a substitute.
+
 Additional indexes support medication lookup by workspace/parent/status, schedule lookup by workspace/medication/status, occurrence lookup by workspace/parent/time and workspace/status/time, and response history by workspace/occurrence/recording time. Local-time and recipient uniqueness indexes also cover their schedule lookup prefixes; no extra duplicate lookup indexes are needed.
 
 #### Isolated database integration tests
@@ -165,7 +189,7 @@ Remove-Item Env:TEST_DATABASE_URL
 
 The temporary `DATABASE_URL` override ensures migrations target the test database; integration tests connect only through `TEST_DATABASE_URL`. If using another shell, set the same two variables for the migration command, then run the test command with `TEST_DATABASE_URL` set. Do not run integration tests against the development database.
 
-The integration command runs identity, family/consent, and medication/scheduling/dose suites. The family suite verifies composite tenant foreign keys, partial uniqueness, role links, parent/member identity matching, scope checks, revocation history, and targeted cleanup. The medication suite verifies local-date/time persistence, lifecycle and row-local checks, raw-SQL rejection of NULL weekday arrays/elements, 24:00 times, and reversed deadline ordering, schedule uniqueness, tenant and parent ownership, snapshots, response history, and targeted cleanup. The expected development schema has 18 application tables across the identity, family/consent, and medication migrations, plus `_prisma_migrations`.
+The integration command runs identity, family/consent, medication/scheduling/dose, and alert/notification/job/audit/idempotency suites. The family suite verifies composite tenant foreign keys, partial uniqueness, role links, parent/member identity matching, scope checks, revocation history, and targeted cleanup. The medication suite verifies local-date/time persistence, lifecycle and row-local checks, raw-SQL rejection of NULL weekday arrays/elements, 24:00 times, and reversed deadline ordering, schedule uniqueness, tenant and parent ownership, snapshots, response history, and targeted cleanup. The Step 2.7 suite verifies alert states and expiry, recipient/tenant references, token storage and uniqueness, session ownership, attempt snapshots and timestamps, preference requirements, job lease/dedupe checks, audit event forms, idempotency uniqueness/transitions, and targeted cleanup. After Step 2.7 the expected development schema has 25 application tables, plus `_prisma_migrations`.
 
 `GET /api/v1/health` is a liveness check and does not query PostgreSQL. `GET /api/v1/health/ready` executes `SELECT 1` and returns HTTP 200 when PostgreSQL is reachable or a generic HTTP 503 error when it is unavailable or times out. The readiness response does not include credentials or internal database errors.
 
