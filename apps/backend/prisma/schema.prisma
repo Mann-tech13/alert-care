@@ -405,6 +405,7 @@ model MedicationSchedule {
   medicationId   String                   @map("medication_id") @db.Uuid
   parentId       String                   @map("parent_id") @db.Uuid
   recurrenceType RecurrenceType           @map("recurrence_type")
+  /// PostgreSQL NOT NULL is enforced by a custom migration; preserve it in future migrations.
   weekdays       Int[]
   timezone       String
   startDate      DateTime                 @map("start_date") @db.Date

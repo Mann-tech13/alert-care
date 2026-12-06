@@ -411,6 +411,105 @@ describe("medication, schedule, and dose schema integration", () => {
     }
   });
 
+  it("enforces recurrence weekday constraints for NULL arrays and elements in PostgreSQL", async () => {
+    const tenant = await createTenant();
+    const medication = await createMedication(tenant);
+    const daily = await createSchedule(tenant.workspaceId, medication.id, tenant.parentId);
+    const weekly = await createSchedule(tenant.workspaceId, medication.id, tenant.parentId, {
+      recurrenceType: RecurrenceType.WEEKLY,
+      weekdays: [1, 3, 7],
+    });
+
+    expect(daily.weekdays).toEqual([]);
+    expect(weekly.weekdays).toEqual([1, 3, 7]);
+
+    const invalidWeekdayArrays: Array<{
+      recurrenceType: RecurrenceType;
+      weekdays: Array<number | null> | null;
+    }> = [
+      { recurrenceType: RecurrenceType.DAILY, weekdays: null },
+      { recurrenceType: RecurrenceType.WEEKLY, weekdays: null },
+      { recurrenceType: RecurrenceType.DAILY, weekdays: [null] },
+      { recurrenceType: RecurrenceType.WEEKLY, weekdays: [1, null] },
+    ];
+
+    for (const { recurrenceType, weekdays } of invalidWeekdayArrays) {
+      const scheduleId = randomUUID();
+      ids.schedules.push(scheduleId);
+
+      await expect(
+        prisma.$executeRaw`
+          INSERT INTO "medication_schedules" (
+            "id", "workspace_id", "medication_id", "parent_id", "recurrence_type",
+            "weekdays", "timezone", "start_date", "mode", "grace_minutes",
+            "repeat_enabled", "repeat_minutes", "status", "version"
+          ) VALUES (
+            ${scheduleId}::uuid,
+            ${tenant.workspaceId}::uuid,
+            ${medication.id}::uuid,
+            ${tenant.parentId}::uuid,
+            ${recurrenceType}::"recurrence_type",
+            ${weekdays}::integer[],
+            'Asia/Kolkata',
+            DATE '2026-12-06',
+            'GENTLE',
+            NULL,
+            false,
+            NULL,
+            'ACTIVE',
+            1
+          )
+        `,
+      ).rejects.toThrow();
+    }
+  });
+
+  it("rejects 24:00 local times and deadlines before scheduled instants", async () => {
+    const tenant = await createTenant();
+    const medication = await createMedication(tenant);
+    const schedule = await createSchedule(tenant.workspaceId, medication.id, tenant.parentId);
+
+    const scheduleTimeId = randomUUID();
+    ids.scheduleTimes.push(scheduleTimeId);
+    await expect(
+      prisma.$executeRaw`
+        INSERT INTO "medication_schedule_times" ("id", "workspace_id", "schedule_id", "local_time")
+        VALUES (
+          ${scheduleTimeId}::uuid,
+          ${tenant.workspaceId}::uuid,
+          ${schedule.id}::uuid,
+          TIME '24:00:00'
+        )
+      `,
+    ).rejects.toThrow();
+
+    const occurrenceId = randomUUID();
+    ids.occurrences.push(occurrenceId);
+    await expect(
+      prisma.$executeRaw`
+        INSERT INTO "dose_occurrences" (
+          "id", "workspace_id", "parent_id", "schedule_id", "scheduled_at_utc",
+          "local_date", "timezone", "schedule_version", "version", "status",
+          "confirmation_deadline", "medication_snapshot", "policy_snapshot"
+        ) VALUES (
+          ${occurrenceId}::uuid,
+          ${tenant.workspaceId}::uuid,
+          ${tenant.parentId}::uuid,
+          ${schedule.id}::uuid,
+          TIMESTAMPTZ '2026-12-07 04:30:00+00',
+          DATE '2026-12-07',
+          'Asia/Kolkata',
+          1,
+          1,
+          'SCHEDULED',
+          TIMESTAMPTZ '2026-12-07 04:29:59+00',
+          '{"name":"Boundary test","doseInstructions":"As prescribed"}'::jsonb,
+          '{"mode":"GENTLE"}'::jsonb
+        )
+      `,
+    ).rejects.toThrow();
+  });
+
   it("rejects cross-workspace medication references from schedules", async () => {
     const tenantA = await createTenant();
     const tenantB = await createTenant();
