@@ -86,7 +86,9 @@ describe("identity schema integration", () => {
     await expect(
       prisma.user.create({ data: { email: email.toUpperCase() } }),
     ).rejects.toMatchObject({ code: "P2002" });
-    await expect(prisma.user.findUnique({ where: { email: email.toUpperCase() } })).resolves.toMatchObject({
+    await expect(
+      prisma.user.findUnique({ where: { email: email.toUpperCase() } }),
+    ).resolves.toMatchObject({
       id: user.id,
     });
   });

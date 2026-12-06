@@ -172,6 +172,59 @@ Several checks and triggers above are custom PostgreSQL SQL and are not represen
 
 Additional indexes support medication lookup by workspace/parent/status, schedule lookup by workspace/medication/status, occurrence lookup by workspace/parent/time and workspace/status/time, and response history by workspace/occurrence/recording time. Local-time and recipient uniqueness indexes also cover their schedule lookup prefixes; no extra duplicate lookup indexes are needed.
 
+#### Safe synthetic database seeding
+
+Seeding is an explicit command; builds, application startup, and migration commands never seed data. The runner requires `CARE_CIRCLE_SEED_TARGET` and refuses production, non-loopback hosts, unexpected database names, and a connected PostgreSQL identity that does not match the configured URL. Development seeding is limited to `carecircle`. Test seeding requires `NODE_ENV=test`, an explicit `TEST_DATABASE_URL` matching `DATABASE_URL`, and either `carecircle_test` or the dedicated migration-verification database.
+
+Run the deterministic synthetic fixtures against the already-migrated local development database:
+
+```powershell
+$env:CARE_CIRCLE_SEED_TARGET = "development"
+npm run db:seed
+Remove-Item Env:CARE_CIRCLE_SEED_TARGET
+```
+
+For an isolated test database, set its URL locally without echoing it, and use the explicit test path:
+
+```powershell
+$env:NODE_ENV = "test"
+$env:TEST_DATABASE_URL = 'postgresql://<url-encoded-user>:<url-encoded-password>@127.0.0.1:5432/carecircle_test'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:CARE_CIRCLE_SEED_TARGET = "test"
+npm run db:seed
+Remove-Item Env:CARE_CIRCLE_SEED_TARGET
+Remove-Item Env:DATABASE_URL
+Remove-Item Env:TEST_DATABASE_URL
+Remove-Item Env:NODE_ENV
+```
+
+The seed command builds the backend and invokes Prisma 7's configured `migrations.seed` command. It does not create, migrate, reset, or clean a database. The fixtures use stable UUIDs and fixed timestamps; all emails and care data are synthetic. Session and invitation rows contain only non-usable placeholder digests, sessions are expired and revoked, device installations are inactive with no FCM token values, and no external delivery provider is called. Pending demo jobs are scheduled for the distant fixture date.
+
+Each seed run is a single transaction. Missing fixture rows are created; unrelated rows are untouched. Existing rows are never updated. Rows with the same stable ID and unchanged identity are preserved, and modified mutable fixture data is reported as `modified-preserved`; an identity or unique-key conflict aborts the transaction with a sanitized error. There is intentionally no seed reset or cleanup command. Do not edit seeded demo records unless you intend to retain those edits across later seed runs.
+
+#### Verify migrations on a fresh local database
+
+Use only a new, dedicated scratch database. First check whether `carecircle_migration_verify` already exists:
+
+```sh
+docker compose exec -T postgres psql -U carecircle -d carecircle -At -c "SELECT datname FROM pg_database WHERE datname = 'carecircle_migration_verify';"
+```
+
+If it exists, stop; do not reuse, reset, or drop it. If absent, create it explicitly:
+
+```sh
+docker compose exec -T postgres psql -U carecircle -d carecircle -v ON_ERROR_STOP=1 -c "CREATE DATABASE carecircle_migration_verify;"
+```
+
+Set `DATABASE_URL` in the current shell to the local `127.0.0.1:5432` URL for `carecircle_migration_verify` without printing it, then run:
+
+```sh
+npm run db:migrate:deploy --workspace=@carecircle/backend
+npm run db:migrate:status --workspace=@carecircle/backend
+```
+
+Inspect the scratch database's tables, constraints, indexes, enum values, functions, and triggers against `carecircle`. Both should have exactly 25 application tables plus Prisma's `_prisma_migrations` table. Never remove the scratch database unless you created it during the current verification, have rechecked its exact name and identity, and confirmed no other process is using it. Never drop or reset `carecircle`, `carecircle_test`, or the Docker volume.
+
 #### Isolated database integration tests
 
 Integration tests require a dedicated PostgreSQL database and an explicit `TEST_DATABASE_URL`. Create a separate local database (for example `carecircle_test`) once; never point this URL at the developer database. The test runner refuses database names that do not end in `_test` and rejects a URL matching the configured development database. The tests only remove rows by IDs they created.

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse as parseDotEnv } from "dotenv";
+import { Client } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import {
@@ -56,11 +57,36 @@ function assertIsolatedTestDatabase(testDatabaseUrl: string | undefined): string
   return testDatabaseUrl;
 }
 
+const testDatabaseUrl = assertIsolatedTestDatabase(process.env.TEST_DATABASE_URL);
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
-    connectionString: assertIsolatedTestDatabase(process.env.TEST_DATABASE_URL),
+    connectionString: testDatabaseUrl,
   }),
 });
+
+async function waitForLockWait(observer: Client, waitingPid: number): Promise<void> {
+  const deadline = Date.now() + 3_000;
+
+  while (Date.now() < deadline) {
+    const result = await observer.query<{ wait_event_type: string | null }>(
+      "SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1",
+      [waitingPid],
+    );
+    if (result.rows[0]?.wait_event_type === "Lock") {
+      return;
+    }
+
+    await new Promise<void>((resolveDelay) => setTimeout(resolveDelay, 25));
+  }
+
+  throw new Error(`PostgreSQL connection ${waitingPid} did not enter a lock wait`);
+}
+
+async function beginBoundedTransaction(client: Client): Promise<void> {
+  await client.query("BEGIN");
+  await client.query("SET LOCAL lock_timeout = '4s'");
+  await client.query("SET LOCAL statement_timeout = '8s'");
+}
 
 type Tenant = {
   userId: string;
@@ -97,7 +123,9 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
 
   afterEach(async () => {
     if (ids.attempts.length) {
-      await prisma.notificationAttempt.deleteMany({ where: { id: { in: ids.attempts.splice(0) } } });
+      await prisma.notificationAttempt.deleteMany({
+        where: { id: { in: ids.attempts.splice(0) } },
+      });
     }
     if (ids.jobs.length) {
       await prisma.backgroundJob.deleteMany({ where: { id: { in: ids.jobs.splice(0) } } });
@@ -340,13 +368,10 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
         state,
         attemptCount: overrides.attemptCount ?? 0,
         claimToken:
-          overrides.claimToken ??
-          (state === BackgroundJobState.PROCESSING ? randomUUID() : null),
+          overrides.claimToken ?? (state === BackgroundJobState.PROCESSING ? randomUUID() : null),
         leaseUntil:
           overrides.leaseUntil ??
-          (state === BackgroundJobState.PROCESSING
-            ? new Date("2020-01-01T00:00:00.000Z")
-            : null),
+          (state === BackgroundJobState.PROCESSING ? new Date("2020-01-01T00:00:00.000Z") : null),
       },
     });
     ids.jobs.push(job.id);
@@ -407,9 +432,13 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
       createAlert(tenant, { id: alerts[0].subjectId, scheduledAtUtc: alerts[0].dueAt }),
     ).rejects.toMatchObject({ code: "P2002" });
     await expect(
-      createAlert(tenant, { id: alerts[1].subjectId, scheduledAtUtc: alerts[1].dueAt }, {
-        dedupeKey: alerts[0].dedupeKey,
-      }),
+      createAlert(
+        tenant,
+        { id: alerts[1].subjectId, scheduledAtUtc: alerts[1].dueAt },
+        {
+          dedupeKey: alerts[0].dedupeKey,
+        },
+      ),
     ).rejects.toMatchObject({ code: "P2002" });
 
     const revisionTwo = await createAlert(
@@ -488,7 +517,9 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
     expect(second.fcmTokenHmac).toBeNull();
     expect(inactive.status).toBe(DeviceInstallationStatus.INACTIVE);
     expect(
-      await prisma.deviceInstallation.count({ where: { userId, status: DeviceInstallationStatus.ACTIVE } }),
+      await prisma.deviceInstallation.count({
+        where: { userId, status: DeviceInstallationStatus.ACTIVE },
+      }),
     ).toBe(2);
 
     await expect(
@@ -524,6 +555,19 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
       `,
     ).rejects.toThrow();
 
+    const invalidHmacOnlyPairId = randomUUID();
+    ids.devices.push(invalidHmacOnlyPairId);
+    await expect(
+      prisma.$executeRaw`
+      INSERT INTO "device_installations"
+        ("id", "installation_key", "user_id", "session_id", "platform",
+         "fcm_token_hmac", "permission_status", "status", "last_seen_at")
+      VALUES
+        (${invalidHmacOnlyPairId}::uuid, ${`token-pair:${randomUUID()}`}, ${userId}::uuid,
+         ${sessionOne.id}::uuid, 'ANDROID', ${randomBytes(32)}, 'GRANTED', 'ACTIVE', ${new Date()}::timestamptz)
+      `,
+    ).rejects.toThrow();
+
     const preference = await prisma.notificationPreference.create({
       data: { userId, soundEnabled: false, vibrationEnabled: true },
     });
@@ -554,6 +598,139 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
         VALUES (${missingBooleansPreferenceId}::uuid, ${missingBooleansUserId}::uuid)
       `,
     ).rejects.toThrow();
+  });
+
+  it("serializes attempt insertion and device-owner reassignment in either transaction order", async () => {
+    const tenant = await createTenant();
+    const otherUserId = await createUser();
+    const originalSession = await createSession(tenant.userId);
+    const otherSession = await createSession(otherUserId);
+    const installation = await createDevice(tenant.userId, originalSession.id);
+    const occurrence = await createOccurrence(tenant);
+    const alert = await createAlert(tenant, occurrence);
+    const ownerConnection = new Client({ connectionString: testDatabaseUrl });
+    const attemptConnection = new Client({ connectionString: testDatabaseUrl });
+    let ownerTransactionOpen = false;
+    let attemptTransactionOpen = false;
+
+    const insertAttemptSql = `
+      INSERT INTO "notification_attempts"
+        ("id", "workspace_id", "alert_intent_id", "installation_id", "recipient_user_id",
+         "attempt_no", "status", "started_at")
+      VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6, 'CREATED', $7::timestamptz)
+    `;
+    const insertAttempt = (id: string, attemptNo: number) =>
+      attemptConnection.query(insertAttemptSql, [
+        id,
+        tenant.workspaceId,
+        alert.id,
+        installation.id,
+        tenant.userId,
+        attemptNo,
+        new Date(),
+      ]);
+    const reassignToOtherUser = (client: Client) =>
+      client.query(
+        `UPDATE "device_installations"
+         SET "user_id" = $1::uuid, "session_id" = $2::uuid, "updated_at" = CURRENT_TIMESTAMP
+         WHERE "id" = $3::uuid`,
+        [otherUserId, otherSession.id, installation.id],
+      );
+
+    const rejectedAttemptId = randomUUID();
+    const historicalAttemptId = randomUUID();
+    ids.attempts.push(rejectedAttemptId, historicalAttemptId);
+
+    await Promise.all([ownerConnection.connect(), attemptConnection.connect()]);
+    try {
+      const ownerPid = (
+        await ownerConnection.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")
+      ).rows[0].pid;
+      const attemptPid = (
+        await attemptConnection.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")
+      ).rows[0].pid;
+
+      await beginBoundedTransaction(ownerConnection);
+      ownerTransactionOpen = true;
+      await reassignToOtherUser(ownerConnection);
+
+      await beginBoundedTransaction(attemptConnection);
+      attemptTransactionOpen = true;
+      let insertionError: unknown;
+      const waitingInsert = insertAttempt(rejectedAttemptId, 90).then(
+        () => undefined,
+        (error: unknown) => {
+          insertionError = error;
+        },
+      );
+      await waitForLockWait(ownerConnection, attemptPid);
+      await ownerConnection.query("COMMIT");
+      ownerTransactionOpen = false;
+      await waitingInsert;
+      expect(insertionError).toMatchObject({
+        constraint: "notification_attempts_installation_recipient_check",
+      });
+      await attemptConnection.query("ROLLBACK");
+      attemptTransactionOpen = false;
+
+      await prisma.deviceInstallation.update({
+        where: { id: installation.id },
+        data: { userId: tenant.userId, sessionId: originalSession.id },
+      });
+
+      await beginBoundedTransaction(attemptConnection);
+      attemptTransactionOpen = true;
+      await insertAttempt(historicalAttemptId, 91);
+
+      await beginBoundedTransaction(ownerConnection);
+      ownerTransactionOpen = true;
+      let reassignmentError: unknown;
+      const waitingReassignment = reassignToOtherUser(ownerConnection).then(
+        () => undefined,
+        (error: unknown) => {
+          reassignmentError = error;
+        },
+      );
+      await waitForLockWait(attemptConnection, ownerPid);
+      await attemptConnection.query("COMMIT");
+      attemptTransactionOpen = false;
+      await waitingReassignment;
+      expect(reassignmentError).toBeUndefined();
+      await ownerConnection.query("COMMIT");
+      ownerTransactionOpen = false;
+
+      await expect(
+        prisma.deviceInstallation.findUniqueOrThrow({ where: { id: installation.id } }),
+      ).resolves.toMatchObject({ userId: otherUserId, sessionId: otherSession.id });
+      await expect(
+        prisma.notificationAttempt.findUniqueOrThrow({
+          where: { id: historicalAttemptId },
+        }),
+      ).resolves.toMatchObject({
+        installationId: installation.id,
+        recipientUserId: tenant.userId,
+        alertIntentId: alert.id,
+      });
+      await expect(
+        ownerConnection.query(
+          `UPDATE "notification_attempts"
+           SET "recipient_user_id" = $1::uuid
+           WHERE "id" = $2::uuid`,
+          [otherUserId, historicalAttemptId],
+        ),
+      ).rejects.toMatchObject({ constraint: "notification_attempts_identity_immutable" });
+    } finally {
+      if (attemptTransactionOpen) {
+        await attemptConnection.query("ROLLBACK").catch(() => undefined);
+      }
+      if (ownerTransactionOpen) {
+        await ownerConnection.query("ROLLBACK").catch(() => undefined);
+      }
+      await Promise.all([
+        ownerConnection.end().catch(() => undefined),
+        attemptConnection.end().catch(() => undefined),
+      ]);
+    }
   });
 
   it("preserves attempt recipient snapshots across device rebinds and validates attempt history", async () => {
@@ -694,9 +871,7 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
 
     expect(jobs.map(({ state }) => state)).toEqual(states);
     await expect(prisma.alertIntent.delete({ where: { id: firstAlertId } })).rejects.toThrow();
-    await expect(
-      createJob(tenant, firstAlertId),
-    ).rejects.toMatchObject({ code: "P2002" });
+    await expect(createJob(tenant, firstAlertId)).rejects.toMatchObject({ code: "P2002" });
 
     const retryJob = await prisma.backgroundJob.update({
       where: { id: processingJobId },
@@ -718,10 +893,7 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
     });
     expect(completedJob.completedAt).not.toBeNull();
 
-    const wrongWorkspaceAlert = await createAlert(
-      otherTenant,
-      await createOccurrence(otherTenant),
-    );
+    const wrongWorkspaceAlert = await createAlert(otherTenant, await createOccurrence(otherTenant));
     await expect(
       prisma.backgroundJob.create({
         data: {
@@ -792,6 +964,22 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
           (${invalidLeaseId}::uuid, ${tenant.workspaceId}::uuid, ${invalidLeaseAlert.id}::uuid,
            'DISPATCH_ALERT', ${`DISPATCH_ALERT:${invalidLeaseAlert.id}`},
            ${invalidLeaseAlert.dueAt}::timestamptz, 'PROCESSING', 0)
+      `,
+    ).rejects.toThrow();
+
+    const invalidPendingLeaseAlert = await createAlert(tenant, await createOccurrence(tenant, 24));
+    const invalidPendingLeaseId = randomUUID();
+    ids.jobs.push(invalidPendingLeaseId);
+    await expect(
+      prisma.$executeRaw`
+      INSERT INTO "background_jobs"
+        ("id", "workspace_id", "alert_intent_id", "job_type", "dedupe_key",
+         "due_at", "state", "attempt_count", "claim_token", "lease_until")
+      VALUES
+        (${invalidPendingLeaseId}::uuid, ${tenant.workspaceId}::uuid, ${invalidPendingLeaseAlert.id}::uuid,
+         'DISPATCH_ALERT', ${`DISPATCH_ALERT:${invalidPendingLeaseAlert.id}`},
+         ${invalidPendingLeaseAlert.dueAt}::timestamptz, 'PENDING', 0,
+         ${randomUUID()}::uuid, ${new Date("2031-01-01T13:00:00.000Z")}::timestamptz)
       `,
     ).rejects.toThrow();
 
@@ -901,29 +1089,34 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
     });
     ids.idempotencyRecords.push(otherOperationRecord.id);
 
-    await prisma.idempotencyRecord.update({
-      where: { id: record.id },
-      data: { status: "FAILED" },
-    });
-    await prisma.idempotencyRecord.update({
-      where: { id: record.id },
-      data: { status: "IN_PROGRESS" },
-    });
+    await prisma.$executeRaw`
+      UPDATE "idempotency_records"
+      SET "status" = 'FAILED'
+      WHERE "id" = ${record.id}::uuid
+    `;
+    await prisma.$executeRaw`
+      UPDATE "idempotency_records"
+      SET "status" = 'IN_PROGRESS'
+      WHERE "id" = ${record.id}::uuid
+    `;
     await expect(
-      prisma.idempotencyRecord.update({
-        where: { id: record.id },
-        data: { requestHash: "changed-hash" },
-      }),
+      prisma.$executeRaw`
+        UPDATE "idempotency_records"
+        SET "request_hash" = 'changed-hash'
+        WHERE "id" = ${record.id}::uuid
+      `,
     ).rejects.toThrow();
-    await prisma.idempotencyRecord.update({
-      where: { id: record.id },
-      data: { status: "COMPLETED", resultReference: randomUUID() },
-    });
+    await prisma.$executeRaw`
+      UPDATE "idempotency_records"
+      SET "status" = 'COMPLETED', "result_reference" = ${randomUUID()}
+      WHERE "id" = ${record.id}::uuid
+    `;
     await expect(
-      prisma.idempotencyRecord.update({
-        where: { id: record.id },
-        data: { status: "FAILED" },
-      }),
+      prisma.$executeRaw`
+        UPDATE "idempotency_records"
+        SET "status" = 'FAILED'
+        WHERE "id" = ${record.id}::uuid
+      `,
     ).rejects.toThrow();
   });
 });

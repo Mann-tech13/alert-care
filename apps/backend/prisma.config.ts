@@ -9,6 +9,9 @@ const environment = validateEnvironment(process.env);
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
+  migrations: {
+    seed: "node dist/database/seed.js",
+  },
   datasource: {
     url: environment.databaseUrl,
   },

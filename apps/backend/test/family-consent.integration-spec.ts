@@ -148,11 +148,7 @@ describe("family, membership, and consent schema integration", () => {
     return member;
   }
 
-  async function createParentProfile(
-    workspaceId: string,
-    memberId: string,
-    userId: string,
-  ) {
+  async function createParentProfile(workspaceId: string, memberId: string, userId: string) {
     const profile = await prisma.parentProfile.create({
       data: { workspaceId, memberId, userId, timezone: "Asia/Kolkata" },
     });
@@ -242,9 +238,7 @@ describe("family, membership, and consent schema integration", () => {
         data: { workspaceId: workspaceA.id, memberId: memberA.id, role: WorkspaceRole.ADMIN },
       }),
     ).rejects.toMatchObject({ code: "P2002" });
-    await expect(
-      prisma.workspaceMember.count({ where: { userId } }),
-    ).resolves.toBe(2);
+    await expect(prisma.workspaceMember.count({ where: { userId } })).resolves.toBe(2);
   });
 
   it("enforces invitation digest, pending-email, and role uniqueness without expiring by time", async () => {
@@ -482,12 +476,7 @@ describe("family, membership, and consent schema integration", () => {
     const recipientB = await createMember(workspaceB.id, recipientUserId);
     const parentA = await createParentProfile(workspaceA.id, parentMemberA.id, parentUserId);
     const parentB = await createParentProfile(workspaceB.id, parentMemberB.id, otherParentUserId);
-    const grantA = await createAccessGrant(
-      workspaceA.id,
-      parentA.id,
-      recipientA.id,
-      parentUserId,
-    );
+    const grantA = await createAccessGrant(workspaceA.id, parentA.id, recipientA.id, parentUserId);
     const grantB = await createAccessGrant(
       workspaceB.id,
       parentB.id,

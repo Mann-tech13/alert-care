@@ -330,6 +330,11 @@ describe("medication, schedule, and dose schema integration", () => {
   it("enforces recurrence, date, reminder, and repeat configuration checks", async () => {
     const tenant = await createTenant();
     const medication = await createMedication(tenant);
+    const differentParentInSameWorkspace = await createParentInWorkspace(tenant.workspaceId);
+
+    await expect(
+      createSchedule(tenant.workspaceId, medication.id, differentParentInSameWorkspace),
+    ).rejects.toMatchObject({ code: "P2003" });
 
     const daily = await createSchedule(tenant.workspaceId, medication.id, tenant.parentId, {
       timezone: "Asia/Kolkata",

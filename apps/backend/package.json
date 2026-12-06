@@ -15,6 +15,7 @@
     "db:migrate:create": "prisma migrate dev --create-only --config prisma.config.ts",
     "db:migrate:deploy": "prisma migrate deploy --config prisma.config.ts",
     "db:migrate:status": "prisma migrate status --config prisma.config.ts",
+    "db:seed": "npm run build && prisma db seed --config prisma.config.ts",
     "db:studio": "prisma studio --config prisma.config.ts",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "test": "jest",
