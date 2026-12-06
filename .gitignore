@@ -22,6 +22,7 @@ apps/*/.env.*
 
 # Build outputs and coverage
 dist/
+apps/backend/src/generated/prisma/
 build/
 out/
 coverage/

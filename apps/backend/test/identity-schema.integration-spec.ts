@@ -1,0 +1,181 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parse as parseDotEnv } from "dotenv";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+
+function assertIsolatedTestDatabase(testDatabaseUrl: string | undefined): string {
+  if (!testDatabaseUrl) {
+    throw new Error("TEST_DATABASE_URL must point to a dedicated local test database");
+  }
+
+  const testUrl = new URL(testDatabaseUrl);
+  const testDatabaseName = decodeURIComponent(testUrl.pathname.slice(1));
+  if (!testDatabaseName.endsWith("_test")) {
+    throw new Error("TEST_DATABASE_URL database name must end with _test");
+  }
+
+  const backendEnvPath = resolve(__dirname, "../.env");
+  try {
+    const developmentUrl = parseDotEnv(readFileSync(backendEnvPath, "utf8")).DATABASE_URL;
+    if (developmentUrl) {
+      const development = new URL(developmentUrl);
+      if (
+        development.hostname === testUrl.hostname &&
+        development.port === testUrl.port &&
+        development.pathname === testUrl.pathname
+      ) {
+        throw new Error("TEST_DATABASE_URL must not point to the development database");
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("TEST_DATABASE_URL")) {
+      throw error;
+    }
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  return testDatabaseUrl;
+}
+
+const connectionString = assertIsolatedTestDatabase(process.env.TEST_DATABASE_URL);
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
+
+describe("identity schema integration", () => {
+  const userIds: string[] = [];
+  const challengeIds: string[] = [];
+  const sessionIds: string[] = [];
+
+  afterEach(async () => {
+    if (sessionIds.length > 0) {
+      await prisma.session.deleteMany({ where: { id: { in: sessionIds.splice(0) } } });
+    }
+    if (challengeIds.length > 0) {
+      await prisma.authChallenge.deleteMany({
+        where: { id: { in: challengeIds.splice(0) } },
+      });
+    }
+    if (userIds.length > 0) {
+      await prisma.user.deleteMany({ where: { id: { in: userIds.splice(0) } } });
+    }
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  async function createUser(email = `identity-${randomUUID()}@example.test`): Promise<string> {
+    const user = await prisma.user.create({ data: { email } });
+    userIds.push(user.id);
+    expect(user.emailVerifiedAt).toBeNull();
+    expect(user.displayName).toBeNull();
+    expect(user.status).toBe("ACTIVE");
+    return user.id;
+  }
+
+  it("creates a user and rejects email identities that differ only by case", async () => {
+    const email = `identity-${randomUUID()}@example.test`;
+    const user = await prisma.user.create({ data: { email } });
+    userIds.push(user.id);
+
+    await expect(
+      prisma.user.create({ data: { email: email.toUpperCase() } }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    await expect(prisma.user.findUnique({ where: { email: email.toUpperCase() } })).resolves.toMatchObject({
+      id: user.id,
+    });
+  });
+
+  it("stores an expired, unregistered email challenge and rejects negative attempts", async () => {
+    const email = `challenge-${randomUUID()}@example.test`;
+    const expiresAt = new Date(Date.now() - 60_000);
+    const challenge = await prisma.authChallenge.create({
+      data: {
+        email,
+        codeDigest: `keyed-digest-${randomUUID()}`,
+        expiresAt,
+      },
+    });
+    challengeIds.push(challenge.id);
+
+    expect(challenge.email).toBe(email);
+    expect(challenge.expiresAt.toISOString()).toBe(expiresAt.toISOString());
+    expect(challenge.attemptCount).toBe(0);
+    expect(challenge.consumedAt).toBeNull();
+    await expect(
+      prisma.authChallenge.create({
+        data: {
+          email: `negative-${randomUUID()}@example.test`,
+          codeDigest: `keyed-digest-${randomUUID()}`,
+          expiresAt: new Date(Date.now() + 60_000),
+          attemptCount: -1,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("creates multiple sessions, persists expiry and revocation timestamps, and rejects duplicate token digests", async () => {
+    const userId = await createUser();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 60_000);
+    const revokedAt = new Date(now.getTime() - 1_000);
+    const tokenDigest = `keyed-digest-${randomUUID()}`;
+    const first = await prisma.session.create({
+      data: {
+        userId,
+        platform: "web",
+        tokenDigest,
+        expiresAt,
+        lastSeenAt: now,
+        revokedAt,
+      },
+    });
+    sessionIds.push(first.id);
+
+    const second = await prisma.session.create({
+      data: {
+        userId,
+        platform: "android",
+        tokenDigest: `keyed-digest-${randomUUID()}`,
+        expiresAt,
+        lastSeenAt: now,
+      },
+    });
+    sessionIds.push(second.id);
+
+    expect(first.expiresAt.toISOString()).toBe(expiresAt.toISOString());
+    expect(first.revokedAt?.toISOString()).toBe(revokedAt.toISOString());
+    expect(second.revokedAt).toBeNull();
+    expect(await prisma.session.count({ where: { userId } })).toBe(2);
+    await expect(
+      prisma.session.create({
+        data: {
+          userId,
+          platform: "web",
+          tokenDigest,
+          expiresAt,
+          lastSeenAt: now,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+  });
+
+  it("rejects sessions that reference a nonexistent user", async () => {
+    await expect(
+      prisma.session.create({
+        data: {
+          userId: randomUUID(),
+          platform: "web",
+          tokenDigest: `keyed-digest-${randomUUID()}`,
+          expiresAt: new Date(Date.now() + 60_000),
+          lastSeenAt: new Date(),
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+  });
+});

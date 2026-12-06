@@ -9,7 +9,7 @@ Use Node.js 24 and npm 11 or later.
 ### Install
 
 ```sh
-npm install
+npm ci
 ```
 
 Copy the application environment examples before starting locally:
@@ -20,7 +20,7 @@ copy apps\backend\.env.example apps\backend\.env
 copy .env.example .env
 ```
 
-Actual `.env` files are ignored by Git. The backend currently uses its scaffolded port configuration, and the frontend environment example defines its API base URL and application name placeholders.
+Actual `.env` files are ignored by Git. The frontend environment example defines its API base URL and application name placeholders.
 
 ### Backend environment configuration
 
@@ -85,6 +85,77 @@ For example, connect from a host tool with `psql -h 127.0.0.1 -p 5432 -U carecir
 PostgreSQL data is stored in the named Docker volume `carecircle_postgres_data`. `npm run db:down` stops and removes the Compose containers but retains this volume and all data. Do not manually remove the volume unless you intentionally want to destroy local database state.
 
 If port 5432 is already in use, set `POSTGRES_PORT` to another available local port in the root `.env`, for example `5433`, then run `npm run db:down` and `npm run db:up`. Update host connection commands to use the selected port. If Docker reports that the container name is already in use, stop the existing container or Compose project rather than deleting the data volume.
+
+### Prisma and database readiness
+
+The backend uses Prisma ORM 7 with the PostgreSQL `pg` driver adapter. Copy `apps\backend\.env.example` to `apps\backend\.env` and set `DATABASE_URL` to the local PostgreSQL connection. This application environment is separate from the root `.env` consumed by Docker Compose. Externally supplied environment variables take precedence over values in the backend `.env`.
+
+After installing dependencies, generate the Prisma Client and validate its schema:
+
+```sh
+npm run db:generate
+npm run db:validate
+npm run build
+```
+
+The generated client is intentionally ignored by Git and regenerated from `apps/backend/prisma/schema.prisma`. Prisma CLI configuration loads `apps/backend/.env` from the configuration file's location, including when invoked through the root scripts. `npm run db:studio` starts Prisma Studio when a local PostgreSQL connection is configured.
+
+Prisma models and migrations are versioned in `apps/backend/prisma`. Generating the client or validating the schema does not apply database changes.
+
+#### Create and apply migrations
+
+Create a draft migration without applying it:
+
+```sh
+npm run db:migrate:create --workspace=@carecircle/backend -- --name add_family_membership_consent
+```
+
+Use a descriptive name for each migration, for example `add_family_membership_consent`. Inspect the generated SQL at `apps/backend/prisma/migrations/<timestamp>_<migration_name>/migration.sql`. Review created tables, enum and extension objects, defaults, indexes, constraints, foreign keys, and any destructive statements before applying it. If Prisma reports drift or unexpected existing objects, stop and investigate rather than resetting or pushing the schema.
+
+Apply reviewed migrations to the configured local development database, regenerate the client, and inspect migration status:
+
+```sh
+npm run db:migrate:deploy --workspace=@carecircle/backend
+npm run db:generate
+npm run db:migrate:status --workspace=@carecircle/backend
+```
+
+These commands use `apps/backend/.env` unless an externally supplied `DATABASE_URL` overrides it. Confirm the target database before running migration commands. Do not use `prisma db push` or `prisma migrate reset`.
+
+The identity schema uses PostgreSQL `citext` for case-insensitive email uniqueness on users and authentication challenges. Comparisons are case-insensitive, but the database does not trim whitespace or canonicalize stored email strings; application input handling must do that consistently. `auth_challenges.attempt_count >= 0` is enforced by a SQL CHECK constraint. Challenge expiration and session expiration/revocation are stored data; the database does not automatically expire challenges, revoke sessions, or enforce authentication policy.
+
+#### Family, membership, and consent integrity
+
+Tenant-owned relations use composite foreign keys containing `workspace_id`, with target unique keys on the referenced workspace and row identifiers. Parent profiles additionally reference `(workspace_id, member_id, user_id)` so their membership and user cannot disagree. Invitation creators, grant issuers, and consent actors reference a membership in the same workspace. Deletes are restrictive; membership/profile/grant lifecycle changes are represented by status and timestamps so historical rows remain.
+
+The migration adds partial unique indexes for one pending invitation per workspace and case-insensitive email, one active parent profile per user globally, one pending access request per parent/requester, and one active grant per parent/grantee. An expired invitation that remains `PENDING` still occupies its unique key; no time-dependent `NOW()` predicate is used. A future invitation service must transition it to `EXPIRED` before a replacement can be created.
+
+Access scopes are the PostgreSQL enum `VIEW`, `MANAGE`, and `FOLLOWUP`, stored as arrays. Database CHECK constraints reject empty request/grant scopes, null/duplicate scope entries, and `MANAGE` or `FOLLOWUP` without `VIEW`. Consent scope snapshots have the same valid-value, duplicate, and implication checks but may be empty. Whether a member's role permits a scope, active membership/profile status, parent approval, and last-active-Admin protection are cross-row business invariants for future transactional services; they are not inferred from a membership or role record alone. The last-active-Admin guard must serialize on the workspace row.
+
+`consent_records` has restrictive foreign keys and no update/delete trigger. Append-only behavior is therefore an application persistence contract, not a database-enforced immutability guarantee. `event_type` remains text because the finalized database design names grant/modify/revoke events but does not define a closed event enum.
+
+#### Isolated database integration tests
+
+Integration tests require a dedicated PostgreSQL database and an explicit `TEST_DATABASE_URL`. Create a separate local database (for example `carecircle_test`) once; never point this URL at the developer database. The test runner refuses database names that do not end in `_test` and rejects a URL matching the configured development database. The tests only remove rows by IDs they created.
+
+PowerShell example (replace placeholders locally; do not commit credentials):
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://<url-encoded-user>:<url-encoded-password>@127.0.0.1:5432/carecircle_test'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+npm run db:migrate:deploy --workspace=@carecircle/backend
+Remove-Item Env:DATABASE_URL
+npm run test:integration --workspace=@carecircle/backend
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+The temporary `DATABASE_URL` override ensures migrations target the test database; integration tests connect only through `TEST_DATABASE_URL`. If using another shell, set the same two variables for the migration command, then run the test command with `TEST_DATABASE_URL` set. Do not run integration tests against the development database.
+
+The integration command runs both identity and family/consent suites. The family/consent suite verifies composite tenant foreign keys, partial uniqueness, role links, parent/member identity matching, scope checks, revocation history, and targeted cleanup. The expected development schema has 12 application tables across the first two migrations, plus `_prisma_migrations`.
+
+`GET /api/v1/health` is a liveness check and does not query PostgreSQL. `GET /api/v1/health/ready` executes `SELECT 1` and returns HTTP 200 when PostgreSQL is reachable or a generic HTTP 503 error when it is unavailable or times out. The readiness response does not include credentials or internal database errors.
+
+The Prisma PostgreSQL pool is bounded to five connections, with a 2-second connection/query timeout and a readiness deadline. If readiness fails, confirm Docker reports the database as healthy, verify the backend `DATABASE_URL` uses the correct host port and credentials, and restart the backend.
 
 ### Run
 

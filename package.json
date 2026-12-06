@@ -20,7 +20,10 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
-    "db:status": "docker compose ps"
+    "db:status": "docker compose ps",
+    "db:generate": "npm run db:generate --workspace=@carecircle/backend",
+    "db:validate": "npm run db:validate --workspace=@carecircle/backend",
+    "db:studio": "npm run db:studio --workspace=@carecircle/backend"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { resolve } from "node:path";
 import { validateEnvironment } from "./config/environment.schema";
-import { backendConfigProvider } from "./config/backend.config";
 import { HealthModule } from "./modules/health/health.module";
 
 const backendEnvPath =
@@ -20,6 +19,5 @@ const backendEnvPath =
     }),
     HealthModule,
   ],
-  providers: [backendConfigProvider],
 })
 export class AppModule {}

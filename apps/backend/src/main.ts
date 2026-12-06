@@ -17,6 +17,7 @@ async function bootstrap(): Promise<void> {
     origin: environment.corsOrigins,
     credentials: true,
   });
+  app.enableShutdownHooks();
   app.setGlobalPrefix("api/v1");
   await app.listen(environment.port);
 }

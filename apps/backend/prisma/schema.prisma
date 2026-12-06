@@ -1,0 +1,319 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+  previewFeatures = ["partialIndexes", "postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [citext]
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+
+  @@map("user_status")
+}
+
+enum WorkspaceStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("workspace_status")
+}
+
+enum WorkspaceMemberStatus {
+  ACTIVE
+  REMOVED
+
+  @@map("workspace_member_status")
+}
+
+enum WorkspaceRole {
+  ADMIN
+  PARENT
+  CAREGIVER
+
+  @@map("workspace_role")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+  DECLINED
+
+  @@map("invitation_status")
+}
+
+enum ParentProfileStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("parent_profile_status")
+}
+
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+
+  @@map("access_request_status")
+}
+
+enum AccessGrantStatus {
+  ACTIVE
+  REVOKED
+
+  @@map("access_grant_status")
+}
+
+enum AccessScope {
+  VIEW
+  MANAGE
+  FOLLOWUP
+
+  @@map("access_scope")
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique(map: "users_email_key") @db.Citext
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  displayName     String?    @map("display_name")
+  status          UserStatus @default(ACTIVE)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions          Session[]
+  memberships       WorkspaceMember[]
+  createdWorkspaces FamilyWorkspace[] @relation("WorkspaceCreator")
+  parentProfiles    ParentProfile[]
+
+  @@map("users")
+}
+
+model AuthChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @db.Citext
+  codeDigest   String    @map("code_digest")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(6)
+  attemptCount Int       @default(0) @map("attempt_count")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([email, createdAt], map: "auth_challenges_email_created_at_idx")
+  @@map("auth_challenges")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  platform         String
+  tokenDigest      String    @unique(map: "sessions_token_digest_key") @map("token_digest")
+  refreshFamilyId  String?   @map("refresh_family_id") @db.Uuid
+  priorTokenDigest String?   @map("prior_token_digest")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastSeenAt       DateTime  @map("last_seen_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId], map: "sessions_user_id_idx")
+  @@map("sessions")
+}
+
+model FamilyWorkspace {
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String
+  createdBy String          @map("created_by") @db.Uuid
+  status    WorkspaceStatus @default(ACTIVE)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator        User                   @relation("WorkspaceCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  members        WorkspaceMember[]
+  invitations    WorkspaceInvitation[]
+  parentProfiles ParentProfile[]
+  accessRequests ProfileAccessRequest[]
+  accessGrants   ProfileAccessGrant[]
+  consentRecords ConsentRecord[]
+
+  @@map("family_workspaces")
+}
+
+model WorkspaceMember {
+  id          String                @id @default(uuid()) @db.Uuid
+  workspaceId String                @map("workspace_id") @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  status      WorkspaceMemberStatus @default(ACTIVE)
+  joinedAt    DateTime              @default(now()) @map("joined_at") @db.Timestamptz(6)
+  removedAt   DateTime?             @map("removed_at") @db.Timestamptz(6)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace            FamilyWorkspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user                 User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  roles                WorkspaceMemberRole[]
+  parentProfiles       ParentProfile[]
+  createdInvitations   WorkspaceInvitation[]  @relation("InvitationCreator")
+  requestedAccess      ProfileAccessRequest[] @relation("RequestRequester")
+  receivedAccessGrants ProfileAccessGrant[]   @relation("GrantRecipient")
+  issuedAccessGrants   ProfileAccessGrant[]   @relation("GrantIssuer")
+  consentAsActor       ConsentRecord[]        @relation("ConsentActor")
+  consentAsRecipient   ConsentRecord[]        @relation("ConsentRecipient")
+
+  @@unique([workspaceId, userId], map: "workspace_members_workspace_user_key")
+  @@unique([workspaceId, id], map: "workspace_members_workspace_id_key")
+  @@unique([workspaceId, id, userId], map: "workspace_members_workspace_id_user_key")
+  @@index([userId, status], map: "workspace_members_user_status_idx")
+  @@map("workspace_members")
+}
+
+model WorkspaceMemberRole {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  memberId    String        @map("member_id") @db.Uuid
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  member WorkspaceMember @relation(fields: [workspaceId, memberId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, memberId, role], map: "workspace_member_roles_member_role_key")
+  @@map("workspace_member_roles")
+}
+
+model WorkspaceInvitation {
+  id          String           @id @default(uuid()) @db.Uuid
+  workspaceId String           @map("workspace_id") @db.Uuid
+  email       String           @db.Citext
+  invitedBy   String           @map("invited_by") @db.Uuid
+  tokenDigest String           @unique(map: "workspace_invitations_token_digest_key") @map("token_digest")
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime         @map("expires_at") @db.Timestamptz(6)
+  acceptedAt  DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  declinedAt  DateTime?        @map("declined_at") @db.Timestamptz(6)
+  revokedAt   DateTime?        @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  creator   WorkspaceMember           @relation("InvitationCreator", fields: [workspaceId, invitedBy], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Cascade)
+  roles     WorkspaceInvitationRole[]
+
+  @@unique([workspaceId, id], map: "workspace_invitations_workspace_id_key")
+  @@unique([workspaceId, email], where: raw("\"status\" = 'PENDING'"), map: "workspace_invitations_pending_email_key")
+  @@index([workspaceId, status, expiresAt], map: "workspace_invitations_workspace_status_expires_idx")
+  @@map("workspace_invitations")
+}
+
+model WorkspaceInvitationRole {
+  id           String        @id @default(uuid()) @db.Uuid
+  workspaceId  String        @map("workspace_id") @db.Uuid
+  invitationId String        @map("invitation_id") @db.Uuid
+  role         WorkspaceRole
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invitation WorkspaceInvitation @relation(fields: [workspaceId, invitationId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, invitationId, role], map: "workspace_invitation_roles_invitation_role_key")
+  @@map("workspace_invitation_roles")
+}
+
+model ParentProfile {
+  id            String              @id @default(uuid()) @db.Uuid
+  workspaceId   String              @map("workspace_id") @db.Uuid
+  memberId      String              @map("member_id") @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  timezone      String
+  status        ParentProfileStatus @default(ACTIVE)
+  activatedAt   DateTime            @default(now()) @map("activated_at") @db.Timestamptz(6)
+  deactivatedAt DateTime?           @map("deactivated_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace      FamilyWorkspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member         WorkspaceMember        @relation(fields: [workspaceId, memberId, userId], references: [workspaceId, id, userId], onDelete: Restrict, onUpdate: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  accessRequests ProfileAccessRequest[]
+  accessGrants   ProfileAccessGrant[]
+  consentRecords ConsentRecord[]
+
+  @@unique([workspaceId, userId], map: "parent_profiles_workspace_user_key")
+  @@unique([workspaceId, id], map: "parent_profiles_workspace_id_key")
+  @@unique([userId], where: raw("\"status\" = 'ACTIVE'"), map: "parent_profiles_one_active_per_user_key")
+  @@index([workspaceId, status], map: "parent_profiles_workspace_status_idx")
+  @@map("parent_profiles")
+}
+
+model ProfileAccessRequest {
+  id                String              @id @default(uuid()) @db.Uuid
+  workspaceId       String              @map("workspace_id") @db.Uuid
+  parentId          String              @map("parent_id") @db.Uuid
+  requesterMemberId String              @map("requester_member_id") @db.Uuid
+  requestedScopes   AccessScope[]       @map("requested_scopes")
+  status            AccessRequestStatus @default(PENDING)
+  decidedAt         DateTime?           @map("decided_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace FamilyWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent    ParentProfile   @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  requester WorkspaceMember @relation("RequestRequester", fields: [workspaceId, requesterMemberId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, parentId, requesterMemberId], where: raw("\"status\" = 'PENDING'"), map: "profile_access_requests_pending_parent_requester_key")
+  @@map("profile_access_requests")
+}
+
+model ProfileAccessGrant {
+  id              String            @id @default(uuid()) @db.Uuid
+  workspaceId     String            @map("workspace_id") @db.Uuid
+  parentId        String            @map("parent_id") @db.Uuid
+  granteeMemberId String            @map("grantee_member_id") @db.Uuid
+  scopes          AccessScope[]
+  status          AccessGrantStatus @default(ACTIVE)
+  grantedByUserId String            @map("granted_by") @db.Uuid
+  grantedAt       DateTime          @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt       DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workspace      FamilyWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent         ParentProfile   @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  grantee        WorkspaceMember @relation("GrantRecipient", fields: [workspaceId, granteeMemberId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  grantor        WorkspaceMember @relation("GrantIssuer", fields: [workspaceId, grantedByUserId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Cascade)
+  consentRecords ConsentRecord[]
+
+  @@unique([workspaceId, parentId, id], map: "profile_access_grants_workspace_parent_id_key")
+  @@unique([workspaceId, parentId, granteeMemberId], where: raw("\"status\" = 'ACTIVE'"), map: "profile_access_grants_current_parent_member_key")
+  @@index([parentId, granteeMemberId, status], map: "profile_access_grants_parent_member_status_idx")
+  @@map("profile_access_grants")
+}
+
+model ConsentRecord {
+  id                String        @id @default(uuid()) @db.Uuid
+  workspaceId       String        @map("workspace_id") @db.Uuid
+  parentId          String        @map("parent_id") @db.Uuid
+  grantId           String?       @map("grant_id") @db.Uuid
+  recipientMemberId String?       @map("recipient_member_id") @db.Uuid
+  actorUserId       String        @map("actor_user_id") @db.Uuid
+  eventType         String        @map("event_type")
+  scopesSnapshot    AccessScope[] @map("scopes_snapshot")
+  policyVersion     String        @map("policy_version")
+  occurredAt        DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  workspace       FamilyWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent          ParentProfile       @relation(fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  grant           ProfileAccessGrant? @relation(fields: [workspaceId, parentId, grantId], references: [workspaceId, parentId, id], onDelete: Restrict, onUpdate: Cascade)
+  recipientMember WorkspaceMember?    @relation("ConsentRecipient", fields: [workspaceId, recipientMemberId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  actor           WorkspaceMember     @relation("ConsentActor", fields: [workspaceId, actorUserId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("consent_records")
+}
