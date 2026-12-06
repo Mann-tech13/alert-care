@@ -279,6 +279,26 @@ The frontend API URL is configured with `VITE_API_BASE_URL`. The local example u
 
 This check verifies API liveness only. It does not establish PostgreSQL or notification-service health.
 
+### API responses and errors
+
+Successful API responses use `{ "data": ..., "meta": { "requestId": "..." } }`. Paginated handlers return a `PaginatedResult` with the result array and `{ nextCursor, hasMore }`; the global interceptor adds request metadata. Do not construct pagination by returning an object that merely has `data` or `page` properties.
+
+The global exception filter returns `{ "error": { "code": "...", "message": "...", "details": [] }, "meta": { "requestId": "..." } }`. Use `ApplicationError` for expected application failures with a stable code, HTTP status, safe public message, and optional safe structured details. Do not pass database messages, credentials, tokens, medication details, or other sensitive values into public errors. Unexpected exceptions are logged with only a request ID and exception type and return a generic `INTERNAL_SERVER_ERROR`. Generic HTTP status fallbacks are `CONFLICT` for 409 and `HTTP_ERROR` for other unmapped HTTP exceptions; documented status codes are used where available.
+
+The backend generates a UUID request ID for every request and returns it in `X-Request-Id` and response metadata. Client-supplied request IDs are not trusted or accepted; they are ignored and replaced. Request-context propagation and structured logging are outside this step.
+
+Use the response-envelope opt-out for endpoints that intentionally return a non-API body, such as health checks, redirects, or file/stream responses:
+
+```ts
+@SkipResponseEnvelope()
+@Get("health")
+getHealth() {
+  return { status: "ok" };
+}
+```
+
+`GET /api/v1/health` and `GET /api/v1/health/ready` retain their direct success bodies for frontend compatibility. Liveness does not depend on PostgreSQL; readiness returns 503 when its database check fails. Both still receive the request ID header. HEAD, 204, redirect, and streaming/file responses are not wrapped.
+
 ### Build
 
 ```sh

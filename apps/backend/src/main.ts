@@ -1,6 +1,7 @@
 import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { AppModule } from "./app.module";
+import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
 import { EnvironmentConfig } from "./config/environment.schema";
 
 async function bootstrap(): Promise<void> {
@@ -13,6 +14,8 @@ async function bootstrap(): Promise<void> {
     corsOrigins: configService.getOrThrow<string[]>("corsOrigins"),
   };
 
+  const requestIdMiddleware = new RequestIdMiddleware();
+  app.use(requestIdMiddleware.use.bind(requestIdMiddleware));
   app.enableCors({
     origin: environment.corsOrigins,
     credentials: true,

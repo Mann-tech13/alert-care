@@ -1,7 +1,10 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { resolve } from "node:path";
 import { validateEnvironment } from "./config/environment.schema";
+import { GlobalExceptionFilter } from "./common/filters/global-exception.filter";
+import { ResponseEnvelopeInterceptor } from "./common/interceptors/response-envelope.interceptor";
 import { HealthModule } from "./modules/health/health.module";
 
 const backendEnvPath =
@@ -18,6 +21,10 @@ const backendEnvPath =
       expandVariables: true,
     }),
     HealthModule,
+  ],
+  providers: [
+    { provide: APP_FILTER, useClass: GlobalExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
   ],
 })
 export class AppModule {}
