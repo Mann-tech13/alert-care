@@ -14,7 +14,6 @@ async function bootstrap(): Promise<void> {
   const environment = {
     nodeEnv: configService.getOrThrow<EnvironmentConfig["nodeEnv"]>("nodeEnv"),
     port: configService.getOrThrow<number>("port"),
-    databaseUrl: configService.getOrThrow<string>("databaseUrl"),
     corsOrigins: configService.getOrThrow<string[]>("corsOrigins"),
   };
 
@@ -27,7 +26,7 @@ async function bootstrap(): Promise<void> {
   });
   app.enableShutdownHooks();
   app.setGlobalPrefix("api/v1");
-  setupSwaggerDocumentation(app);
+  setupSwaggerDocumentation(app, environment.nodeEnv);
   await app.listen(environment.port);
 }
 

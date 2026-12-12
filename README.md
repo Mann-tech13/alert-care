@@ -38,8 +38,13 @@ Backend configuration variables:
 - `PORT`: integer from `1` through `65535`; defaults to `3000`.
 - `DATABASE_URL`: required PostgreSQL connection URL using `postgresql://` or `postgres://`.
 - `CORS_ORIGINS`: comma-separated HTTP or HTTPS origins. Local development defaults to `http://localhost:5173`; production requires an explicit list.
+- `EMAIL_PROVIDER`: `disabled` or `resend`; defaults to `disabled` outside production and `resend` in production.
+- `RESEND_API_KEY`: required when `EMAIL_PROVIDER=resend`. Keep it secret; never print it in logs or diagnostics.
+- `EMAIL_FROM_ADDRESS`: validated sender address, required when using Resend.
+- `EMAIL_FROM_NAME`: sender display name; defaults to `CareCircle`.
+- `EMAIL_TIMEOUT_MS`: Resend request timeout from 1000 to 60000 milliseconds; defaults to `10000`.
 
-Externally supplied environment variables take precedence over `apps/backend/.env`. The backend validates configuration at startup and exits before listening if values are missing or invalid. Validation errors identify variable names and safe descriptions without printing database URLs or password values.
+Externally supplied environment variables take precedence over `apps/backend/.env`. The backend validates configuration at startup and exits before listening if values are missing or invalid. Production requires Resend and valid sender credentials; the disabled provider is not permitted there. Validation errors identify variable names and safe descriptions without printing database URLs, password values, or email credentials.
 
 ### Docker PostgreSQL prerequisites
 
@@ -291,9 +296,21 @@ DTOs must use `class-validator` decorators. The global validation pipe transform
 
 Backend logging uses structured JSON. HTTP completion and abort events contain only the generated request ID, a recognized HTTP method, the registered route template (or `unmatched`), status code, and monotonic duration. Request URLs, query strings, headers, request bodies, credentials, tokens, and medication details are not logged. Unexpected exception diagnostics include only request ID and a sanitized exception type; public error responses remain sanitized.
 
+### Email module
+
+The backend exports an injectable `EmailService` backed by Resend in production and a disabled provider in local development unless configured otherwise. It currently only renders and sends a supplied six-digit OTP email; it does not generate or verify codes, persist challenges, register accounts, enforce rate limits, expose authentication endpoints, or send invitation emails.
+
+The OTP template includes plain-text and HTML bodies with the supplied expiry duration. Automated tests inject a configurable in-memory mock; mock delivery cannot be selected through runtime environment configuration, and tests never call Resend. No live provider request was made during this implementation.
+
+Delivery results distinguish `accepted` (Resend accepted the API request, not proof of inbox delivery), `rejected` (a definitive provider 4xx rejection), `ambiguous` (timeout, transport failure, or provider error), and `disabled` (no send was attempted). The Resend SDK supports request cancellation signals and idempotency keys; the service forwards a caller-supplied key and does not retry. A timeout aborts the local request, but the provider may already have accepted the email, so an ambiguous result must not be represented as success or automatically retried.
+
+Email diagnostics allowlist only provider name, outcome/reason, duration, and request ID. Recipient addresses, OTP values, subject/body, API keys, raw SDK responses, and provider error text are not logged. The disabled provider reports `disabled`, never `accepted`.
+
+The Resend SDK's `RESEND_DEBUG=true` mode is rejected when Resend is selected because it can log raw provider errors. Do not enable provider debug logging in application environments.
+
 ### Swagger and OpenAPI
 
-The interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. These documentation routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. The UI and JSON are generated from Nest route and Swagger decorators; only implemented routes (currently health and readiness) appear. This does not implement any authentication or domain API.
+In development and test, the interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. Both routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. Documentation routes, including alternate YAML output, are not registered in production. The UI and JSON are generated from Nest route and Swagger decorators; only implemented routes (currently health and readiness) appear. This does not implement any authentication or domain API.
 
 Use the response-envelope opt-out for endpoints that intentionally return a non-API body, such as health checks, redirects, or file/stream responses:
 

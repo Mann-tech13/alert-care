@@ -6,6 +6,9 @@ const config: EnvironmentConfig = {
   port: 3000,
   databaseUrl: "postgresql://carecircle:test-placeholder@127.0.0.1:5432/carecircle",
   corsOrigins: ["http://localhost:5173"],
+  emailProvider: "disabled",
+  emailFromName: "CareCircle",
+  emailTimeoutMs: 10_000,
 };
 
 class SlowPrismaService extends PrismaService {

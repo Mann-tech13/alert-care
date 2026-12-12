@@ -4,7 +4,7 @@
 
 ## Protocol
 
-All paths below relative to /api/v1; JSON UTF-8 over HTTPS, UUID strings, UTC ISO-8601 timestamps, local dates YYYY-MM-DD, local time HH:mm, IANA timezone. Success {data,meta:{requestId}}; list {data:[],page:{nextCursor,hasMore},meta:{requestId}}; error {error:{code,message,details:[]},meta:{requestId}}. Health exception GET /health returns {status:"ok",service:"carecircle-api"}. Cursor opaque, stable order by time/id; limit default 20, max 100. Idempotency-Key required for activation, invitation create/accept/resend, responses and other non-repeatable mutations; same key and same body replays result subject to authorization, conflicting body 409. expectedVersion integer for medication/schedule/response edits. X-Request-Id response. Reject unknown DTO fields. Web cookie + CSRF; Android bearer access token and secure rotating refresh credential; see architecture.
+All paths below relative to /api/v1; JSON UTF-8 over HTTPS, UUID strings, UTC ISO-8601 timestamps, local dates YYYY-MM-DD, local time HH:mm, IANA timezone. Success {data,meta:{requestId}}; list {data:[],page:{nextCursor,hasMore},meta:{requestId}}; error {error:{code,message,details:[]},meta:{requestId}}. Health exception GET /health returns {status:"ok",service:"carecircle-api"}. Cursor opaque, stable order by time/id; limit default 20, max 100. Idempotency-Key required for activation, invitation create/accept/resend, responses and other non-repeatable mutations; same key and same body replays result subject to authorization, conflicting body 409. expectedVersion integer for medication/schedule/response edits. X-Request-Id response. Reject unknown DTO fields. Session transport and credential format are unresolved; see architecture.
 
 ## Endpoint catalog
 
@@ -12,9 +12,9 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 
 | Method/path                                | Who                | Request / result                                                                 |
 | ------------------------------------------ | ------------------ | -------------------------------------------------------------------------------- |
-| POST /auth/otp/request                     | Public             | email → 202 generic message, retryAfterSeconds                                   |
-| POST /auth/otp/verify                      | Public             | email, challengeId, code, platform → user/session (cookie or tokens)             |
-| POST /auth/session/refresh                 | Refresh credential | rotate; return session/tokens                                                    |
+| POST /auth/otp/request                     | Public             | email → 202 generic response + challengeId; no account-existence disclosure      |
+| POST /auth/otp/verify                      | Public             | email, challengeId, code, platform → user + session (transport unresolved)       |
+| POST /auth/session/refresh                 | Refresh credential | rotate; return session (credential format unresolved)                            |
 | POST /auth/logout                          | Session            | revoke current and device association                                            |
 | GET /me                                    | Session            | user, memberships, roles, activeParentId                                         |
 | PATCH /me                                  | Session            | displayName → user                                                               |

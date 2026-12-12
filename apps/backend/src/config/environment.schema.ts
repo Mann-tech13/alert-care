@@ -7,6 +7,11 @@ export interface EnvironmentConfig {
   port: number;
   databaseUrl: string;
   corsOrigins: string[];
+  emailProvider: "disabled" | "resend";
+  resendApiKey?: string;
+  emailFromAddress?: string;
+  emailFromName: string;
+  emailTimeoutMs: number;
 }
 
 const postgresUrlSchema = z
@@ -41,11 +46,44 @@ const nodeEnvironmentSchema = z
   })
   .default("development");
 
+const emailProviderSchema = z.enum(["disabled", "resend"]).optional();
+const emailTimeoutSchema = z.preprocess(
+  (value) => (value === undefined || value === "" ? 10_000 : value),
+  z.coerce
+    .number({
+      error: "EMAIL_TIMEOUT_MS must be an integer from 1000 through 60000",
+    })
+    .int("EMAIL_TIMEOUT_MS must be an integer from 1000 through 60000")
+    .min(1000, "EMAIL_TIMEOUT_MS must be from 1000 through 60000")
+    .max(60000, "EMAIL_TIMEOUT_MS must be from 1000 through 60000"),
+);
+const optionalEmailValue = (schema: z.ZodType<string>) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    schema.optional(),
+  );
+
 const rawEnvironmentSchema = z.object({
   NODE_ENV: nodeEnvironmentSchema,
   PORT: portSchema,
   DATABASE_URL: postgresUrlSchema,
   CORS_ORIGINS: z.string().optional(),
+  EMAIL_PROVIDER: emailProviderSchema,
+  RESEND_DEBUG: z.string().optional(),
+  RESEND_API_KEY: optionalEmailValue(z.string().trim().min(1)),
+  EMAIL_FROM_ADDRESS: optionalEmailValue(z.string().trim().email()),
+  EMAIL_FROM_NAME: optionalEmailValue(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .refine(
+        (value) => !/[<>,"\\\r\n]/.test(value),
+        "EMAIL_FROM_NAME contains unsupported characters",
+      ),
+  ),
+  EMAIL_TIMEOUT_MS: emailTimeoutSchema,
 });
 
 export type RawEnvironment = z.input<typeof rawEnvironmentSchema>;
@@ -103,6 +141,40 @@ export const environmentSchema = rawEnvironmentSchema
         });
       }
     }
+
+    const emailProvider =
+      environment.EMAIL_PROVIDER ?? (environment.NODE_ENV === "production" ? "resend" : "disabled");
+    if (environment.NODE_ENV === "production" && emailProvider !== "resend") {
+      context.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "Production requires EMAIL_PROVIDER=resend",
+      });
+    }
+
+    if (emailProvider === "resend") {
+      if (!environment.RESEND_API_KEY) {
+        context.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend",
+        });
+      }
+      if (!environment.EMAIL_FROM_ADDRESS) {
+        context.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM_ADDRESS"],
+          message: "EMAIL_FROM_ADDRESS is required when EMAIL_PROVIDER=resend",
+        });
+      }
+      if (environment.RESEND_DEBUG === "true") {
+        context.addIssue({
+          code: "custom",
+          path: ["RESEND_DEBUG"],
+          message: "RESEND_DEBUG=true is not allowed when Resend delivery is enabled",
+        });
+      }
+    }
   })
   .transform((environment): EnvironmentConfig => {
     const explicitOrigins = parseCorsOrigins(environment.CORS_ORIGINS);
@@ -111,6 +183,13 @@ export const environmentSchema = rawEnvironmentSchema
       port: environment.PORT,
       databaseUrl: environment.DATABASE_URL,
       corsOrigins: explicitOrigins.length > 0 ? explicitOrigins : ["http://localhost:5173"],
+      emailProvider:
+        environment.EMAIL_PROVIDER ??
+        (environment.NODE_ENV === "production" ? "resend" : "disabled"),
+      resendApiKey: environment.RESEND_API_KEY,
+      emailFromAddress: environment.EMAIL_FROM_ADDRESS,
+      emailFromName: environment.EMAIL_FROM_NAME ?? "CareCircle",
+      emailTimeoutMs: environment.EMAIL_TIMEOUT_MS,
     };
   });
 

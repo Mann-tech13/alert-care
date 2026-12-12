@@ -26,7 +26,87 @@ describe("environmentSchema", () => {
       expect(result.data.nodeEnv).toBe("development");
       expect(result.data.port).toBe(3000);
       expect(result.data.corsOrigins).toEqual(["http://localhost:5173"]);
+      expect(result.data.emailProvider).toBe("disabled");
+      expect(result.data.emailFromName).toBe("CareCircle");
+      expect(result.data.emailTimeoutMs).toBe(10_000);
     }
+  });
+
+  it("requires Resend credentials and sender when Resend delivery is enabled", () => {
+    const base = {
+      NODE_ENV: "development",
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      EMAIL_PROVIDER: "resend",
+    };
+
+    expect(parse(base).success).toBe(false);
+    expect(
+      parse({
+        ...base,
+        RESEND_API_KEY: "re_test_placeholder",
+        EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts the local disabled-provider environment example without credentials", () => {
+    const result = parse({
+      NODE_ENV: "development",
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      EMAIL_PROVIDER: "disabled",
+      RESEND_API_KEY: "",
+      EMAIL_FROM_ADDRESS: "",
+      EMAIL_FROM_NAME: "CareCircle",
+      EMAIL_TIMEOUT_MS: "10000",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.resendApiKey).toBeUndefined();
+      expect(result.data.emailFromAddress).toBeUndefined();
+    }
+  });
+
+  it("requires production Resend delivery and refuses disabled or mock providers", () => {
+    const production = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      CORS_ORIGINS: "https://app.example.com",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
+    };
+
+    expect(parse(production).success).toBe(true);
+    expect(parse({ ...production, EMAIL_PROVIDER: "disabled" }).success).toBe(false);
+    expect(parse({ ...production, EMAIL_PROVIDER: "mock" }).success).toBe(false);
+  });
+
+  it("rejects invalid sender addresses and unbounded email timeouts", () => {
+    const base = {
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      EMAIL_PROVIDER: "resend",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
+    };
+
+    expect(parse({ ...base, EMAIL_FROM_ADDRESS: "invalid-address" }).success).toBe(false);
+    for (const timeout of ["999", "60001", "not-a-number", "1000.5"]) {
+      expect(parse({ ...base, EMAIL_TIMEOUT_MS: timeout }).success).toBe(false);
+    }
+    expect(parse({ ...base, EMAIL_TIMEOUT_MS: "1000" }).success).toBe(true);
+  });
+
+  it("prevents Resend debug logging from exposing provider error details", () => {
+    const result = parse({
+      NODE_ENV: "development",
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      EMAIL_PROVIDER: "resend",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      RESEND_DEBUG: "true",
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it("rejects missing DATABASE_URL", () => {
@@ -77,6 +157,8 @@ describe("environmentSchema", () => {
       NODE_ENV: "production",
       DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
       CORS_ORIGINS: "https://app.example.com,https://admin.example.com",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
     });
 
     expect(result.success).toBe(true);

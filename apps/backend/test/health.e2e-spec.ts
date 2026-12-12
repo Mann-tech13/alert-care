@@ -202,6 +202,12 @@ describe("Health endpoint (e2e)", () => {
     PORT: process.env.PORT,
     DATABASE_URL: process.env.DATABASE_URL,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
+    EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
+    EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
+    EMAIL_TIMEOUT_MS: process.env.EMAIL_TIMEOUT_MS,
+    RESEND_DEBUG: process.env.RESEND_DEBUG,
   };
   const prismaService = {
     checkConnection: jest.fn(),
@@ -221,6 +227,12 @@ describe("Health endpoint (e2e)", () => {
     process.env.PORT = "3000";
     process.env.DATABASE_URL = "postgresql://carecircle:test-placeholder@127.0.0.1:5432/carecircle";
     process.env.CORS_ORIGINS = "http://localhost:5173";
+    process.env.EMAIL_PROVIDER = "disabled";
+    process.env.RESEND_API_KEY = "re_test_placeholder";
+    process.env.EMAIL_FROM_ADDRESS = "no-reply@example.com";
+    process.env.EMAIL_FROM_NAME = "CareCircle";
+    process.env.EMAIL_TIMEOUT_MS = "10000";
+    process.env.RESEND_DEBUG = "false";
 
     const { AppModule } = await import("../src/app.module");
     const moduleRef = await Test.createTestingModule({
@@ -242,7 +254,7 @@ describe("Health endpoint (e2e)", () => {
       exposedHeaders: ["X-Request-Id"],
     });
     app.setGlobalPrefix("api/v1");
-    setupSwaggerDocumentation(app);
+    setupSwaggerDocumentation(app, "test");
     await app.init();
   });
 
@@ -284,6 +296,35 @@ describe("Health endpoint (e2e)", () => {
     expect(response.body.paths).toHaveProperty("/api/v1/health/ready");
     expect(response.body.paths).not.toHaveProperty("/api/v1/api/v1/health");
     expect(response.body.paths["/api/v1/health/ready"].get.responses).toHaveProperty("503");
+    expect(
+      response.body.paths["/api/v1/health"].get.responses["200"].content["application/json"].schema
+        .required,
+    ).toEqual(["status", "service"]);
+    expect(
+      response.body.paths["/api/v1/health/ready"].get.responses["200"].content["application/json"]
+        .schema.required,
+    ).toEqual(["status", "service", "dependencies"]);
+    expect(
+      response.body.paths["/api/v1/health/ready"].get.responses["503"].content["application/json"]
+        .schema.required,
+    ).toEqual(["error", "meta"]);
+    expect(response.body.paths).not.toHaveProperty("/api/docs-yaml");
+  });
+
+  it("does not register Swagger UI, JSON, or YAML routes in production", async () => {
+    const moduleRef = await Test.createTestingModule({}).compile();
+    const productionApp = moduleRef.createNestApplication();
+    productionApp.setGlobalPrefix("api/v1");
+    setupSwaggerDocumentation(productionApp, "production");
+    await productionApp.init();
+
+    try {
+      await request(productionApp.getHttpServer()).get("/api/docs").expect(404);
+      await request(productionApp.getHttpServer()).get("/api/docs-json").expect(404);
+      await request(productionApp.getHttpServer()).get("/api/docs-yaml").expect(404);
+    } finally {
+      await productionApp.close();
+    }
   });
 
   it("isolates request IDs across concurrent asynchronous requests", async () => {

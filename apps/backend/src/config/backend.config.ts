@@ -9,5 +9,10 @@ export const backendConfigProvider = {
     port: configService.getOrThrow<number>("port"),
     databaseUrl: configService.getOrThrow<string>("databaseUrl"),
     corsOrigins: configService.getOrThrow<string[]>("corsOrigins"),
+    emailProvider: configService.getOrThrow<EnvironmentConfig["emailProvider"]>("emailProvider"),
+    resendApiKey: configService.get<EnvironmentConfig["resendApiKey"]>("resendApiKey"),
+    emailFromAddress: configService.get<EnvironmentConfig["emailFromAddress"]>("emailFromAddress"),
+    emailFromName: configService.getOrThrow<string>("emailFromName"),
+    emailTimeoutMs: configService.getOrThrow<number>("emailTimeoutMs"),
   }),
 };

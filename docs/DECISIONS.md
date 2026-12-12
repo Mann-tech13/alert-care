@@ -8,7 +8,11 @@
 - Step 2.7: Background jobs in this migration are limited to DISPATCH_ALERT, require the alert/workspace reference, are unique per alert, and use `DISPATCH_ALERT:{alertIntentId}` as their dedupe key. Maintenance job subjects are deferred.
 - Step 2.7: Idempotency statuses are IN_PROGRESS, COMPLETED, and FAILED. Allowed transitions are IN_PROGRESS → COMPLETED/FAILED and FAILED → IN_PROGRESS with the same request hash; COMPLETED is terminal. Terminal records are retained for at least seven days from completion/failure by future services.
 - Step 2.7: Notification preference booleans are required on insert and have no database defaults.
+- Step 3.4.1: OTPs are six-digit numeric codes, expire after five minutes, and allow five verification attempts per challenge. Successful verification automatically registers a new user.
+- Step 3.4.1: OTP resend has a 60-second cooldown; creating a replacement challenge invalidates the previous challenge. Hourly limits apply per normalized email and per source IP.
+- Step 3.4.1: OTP request returns a `challengeId` with a generic response that does not reveal whether the email belongs to an account.
+- Step 3.4.1: Resend is the production email provider. Automated tests inject a mock provider; mock delivery is not a production configuration option. Authentication is implemented incrementally, and this step does not implement OTP generation/verification or persistence.
 
 ## Proposed implementation defaults requiring verification, not separate user approvals
 
-10-minute automatic repeat; 14-day rolling horizon; OTP/session limits and transport detailed in architecture; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.
+10-minute automatic repeat; 14-day rolling horizon; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. OTP rate-limit persistence and throttled-response behavior, trusted proxy configuration, cryptographic key management, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.
