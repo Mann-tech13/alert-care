@@ -285,7 +285,15 @@ Successful API responses use `{ "data": ..., "meta": { "requestId": "..." } }`. 
 
 The global exception filter returns `{ "error": { "code": "...", "message": "...", "details": [] }, "meta": { "requestId": "..." } }`. Use `ApplicationError` for expected application failures with a stable code, HTTP status, safe public message, and optional safe structured details. Do not pass database messages, credentials, tokens, medication details, or other sensitive values into public errors. Unexpected exceptions are logged with only a request ID and exception type and return a generic `INTERNAL_SERVER_ERROR`. Generic HTTP status fallbacks are `CONFLICT` for 409 and `HTTP_ERROR` for other unmapped HTTP exceptions; documented status codes are used where available.
 
-The backend generates a UUID request ID for every request and returns it in `X-Request-Id` and response metadata. Client-supplied request IDs are not trusted or accepted; they are ignored and replaced. Request-context propagation and structured logging are outside this step.
+The backend generates a UUID request ID for every request and returns it in `X-Request-Id` and response metadata. Client-supplied request IDs are not trusted or accepted; they are ignored and replaced. The request ID is propagated through the asynchronous request context for downstream services and is exposed to allowed browser origins through CORS.
+
+DTOs must use `class-validator` decorators. The global validation pipe transforms DTO instances without implicit type conversion, rejects unknown fields, and returns `INVALID_INPUT` with at most 20 sorted field details. Detail messages are static and never include submitted values or raw validator messages. HTTP routes should use typed DTO classes rather than broad `Object` or untyped body parameters.
+
+Backend logging uses structured JSON. HTTP completion and abort events contain only the generated request ID, a recognized HTTP method, the registered route template (or `unmatched`), status code, and monotonic duration. Request URLs, query strings, headers, request bodies, credentials, tokens, and medication details are not logged. Unexpected exception diagnostics include only request ID and a sanitized exception type; public error responses remain sanitized.
+
+### Swagger and OpenAPI
+
+The interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. These documentation routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. The UI and JSON are generated from Nest route and Swagger decorators; only implemented routes (currently health and readiness) appear. This does not implement any authentication or domain API.
 
 Use the response-envelope opt-out for endpoints that intentionally return a non-API body, such as health checks, redirects, or file/stream responses:
 

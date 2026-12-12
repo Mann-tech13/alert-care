@@ -4,12 +4,12 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
-  Logger,
   type ExceptionFilter,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { API_ERROR_CODES } from "../errors/error-codes";
 import { ApplicationError } from "../errors/application-error";
+import { StructuredLogger } from "../logging/structured-logger";
 import { getRequestId } from "../middleware/request-id.middleware";
 import type { ApiErrorResponse } from "../types/api-response.types";
 
@@ -62,7 +62,7 @@ const HTTP_ERROR_CONTRACTS: Record<number, { code: string; message: string }> = 
 @Injectable()
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(GlobalExceptionFilter.name);
+  constructor(private readonly logger: StructuredLogger) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
@@ -70,7 +70,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const request = http.getRequest<Request>();
 
     if (response.headersSent) {
-      this.logger.warn("Cannot serialize an exception after response headers were sent");
+      this.logger.warn({ event: "http.exception.after_headers_sent" });
       return;
     }
 
@@ -78,9 +78,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const mapped = mapException(exception);
 
     if (!(exception instanceof HttpException)) {
-      const exceptionType =
-        exception instanceof Error ? exception.constructor.name : typeof exception;
-      this.logger.error(`Unhandled exception type=${exceptionType} requestId=${requestId}`);
+      const exceptionType = safeExceptionType(exception);
+      this.logger.error({
+        event: "http.exception.unhandled",
+        requestId,
+        exceptionType,
+      });
     }
 
     response.setHeader("X-Request-Id", requestId);
@@ -101,6 +104,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     };
     response.json(body);
   }
+}
+
+function safeExceptionType(exception: unknown): string {
+  const type = exception instanceof Error ? exception.constructor.name : typeof exception;
+  return /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(type) ? type : "UnknownError";
 }
 
 function mapException(exception: unknown): MappedException {

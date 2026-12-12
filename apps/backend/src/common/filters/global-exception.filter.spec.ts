@@ -5,7 +5,6 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
-  Logger,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -14,6 +13,7 @@ import {
 import type { Request, Response } from "express";
 import { ApplicationError } from "../errors/application-error";
 import { API_ERROR_CODES } from "../errors/error-codes";
+import { StructuredLogger } from "../logging/structured-logger";
 import { REQUEST_ID_LOCAL } from "../middleware/request-id.middleware";
 import { GlobalExceptionFilter } from "./global-exception.filter";
 
@@ -21,16 +21,18 @@ const REQUEST_ID = "c06c0e0a-30f8-41b8-8ee8-d38c2ffb5a10";
 
 describe(GlobalExceptionFilter.name, () => {
   let filter: GlobalExceptionFilter;
-  let loggerError: jest.SpyInstance;
+  const logger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  };
 
   beforeEach(() => {
-    filter = new GlobalExceptionFilter();
-    loggerError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-    jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    filter = new GlobalExceptionFilter(logger as unknown as StructuredLogger);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
   it("maps an application error and preserves its safe structured details", () => {
@@ -107,9 +109,13 @@ describe(GlobalExceptionFilter.name, () => {
       meta: { requestId: REQUEST_ID },
     });
     expect(JSON.stringify(response.json.mock.calls[0][0])).not.toContain("password");
-    expect(loggerError).toHaveBeenCalledWith(expect.stringContaining(`requestId=${REQUEST_ID}`));
-    expect(loggerError).not.toHaveBeenCalledWith(
-      expect.stringContaining("SQL, password, and medication details"),
+    expect(logger.error).toHaveBeenCalledWith({
+      event: "http.exception.unhandled",
+      requestId: REQUEST_ID,
+      exceptionType: "Error",
+    });
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(
+      "SQL, password, and medication details",
     );
   });
 

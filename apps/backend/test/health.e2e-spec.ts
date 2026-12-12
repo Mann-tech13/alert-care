@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   ConflictException,
   Controller,
   ForbiddenException,
@@ -11,6 +12,7 @@ import {
   HttpStatus,
   INestApplication,
   NotFoundException,
+  Param,
   Post,
   Redirect,
   ServiceUnavailableException,
@@ -18,20 +20,61 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from "@nestjs/common";
+import { Type } from "class-transformer";
+import { IsEmail, IsString, MinLength, ValidateNested } from "class-validator";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { ApplicationError } from "../src/common/errors/application-error";
 import { API_ERROR_CODES } from "../src/common/errors/error-codes";
+import { RequestContextStore } from "../src/common/context/request-context";
+import { StructuredLogger } from "../src/common/logging/structured-logger";
 import { RequestIdMiddleware } from "../src/common/middleware/request-id.middleware";
+import { setupSwaggerDocumentation } from "../src/common/swagger/swagger.config";
 import { PaginatedResult, ApiResponseEnvelope } from "../src/common/types/api-response.types";
 import { PrismaService } from "../src/database/prisma.service";
 import { SkipResponseEnvelope } from "../src/common/decorators/skip-response-envelope.decorator";
 
+class ValidationEntryDto {
+  @IsString()
+  name!: string;
+}
+
+class ValidationDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MinLength(32)
+  password!: string;
+
+  @ValidateNested({ each: true })
+  @Type(() => ValidationEntryDto)
+  entries!: ValidationEntryDto[];
+}
+
 @Controller("response-tests")
 class ResponseTestController {
+  constructor(private readonly requestContext: RequestContextStore) {}
+
   @Get("ordinary")
   getOrdinary(): { value: string } {
     return { value: "ordinary" };
+  }
+
+  @Get("context/:speed")
+  async getContext(@Param("speed") speed: string): Promise<{ requestId: string | undefined }> {
+    await new Promise((resolve) => setTimeout(resolve, speed === "slow" ? 20 : 1));
+    return { requestId: this.requestContext.getRequestId() };
+  }
+
+  @Get("users/:userId")
+  getUser(): { found: boolean } {
+    return { found: true };
+  }
+
+  @Post("validate")
+  validate(@Body() body: ValidationDto): ValidationDto {
+    return body;
   }
 
   @Get("array")
@@ -163,6 +206,15 @@ describe("Health endpoint (e2e)", () => {
   const prismaService = {
     checkConnection: jest.fn(),
   };
+  const structuredLogger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   beforeAll(async () => {
     process.env.NODE_ENV = "test";
@@ -177,13 +229,20 @@ describe("Health endpoint (e2e)", () => {
     })
       .overrideProvider(PrismaService)
       .useValue(prismaService)
+      .overrideProvider(StructuredLogger)
+      .useValue(structuredLogger)
       .compile();
 
     app = moduleRef.createNestApplication();
-    const requestIdMiddleware = new RequestIdMiddleware();
+    const requestIdMiddleware = app.get(RequestIdMiddleware);
     app.use(requestIdMiddleware.use.bind(requestIdMiddleware));
-    app.enableCors({ origin: "http://localhost:5173", credentials: true });
+    app.enableCors({
+      origin: "http://localhost:5173",
+      credentials: true,
+      exposedHeaders: ["X-Request-Id"],
+    });
     app.setGlobalPrefix("api/v1");
+    setupSwaggerDocumentation(app);
     await app.init();
   });
 
@@ -204,6 +263,102 @@ describe("Health endpoint (e2e)", () => {
     const response = await request(app.getHttpServer()).get("/api/v1/health").expect(200);
     expect(response.body).toEqual({ status: "ok", service: "carecircle-api" });
     expect(response.headers["x-request-id"]).toMatch(UUID_PATTERN);
+  });
+
+  it("serves Swagger UI and OpenAPI JSON outside the versioned API prefix", async () => {
+    const ui = await request(app.getHttpServer()).get("/api/docs").expect(200);
+    expect(ui.headers["content-type"]).toContain("text/html");
+    expect(ui.text).toContain("swagger-ui");
+
+    const response = await request(app.getHttpServer()).get("/api/docs-json").expect(200);
+    expect(response.body.info).toMatchObject({
+      title: "CareCircle API",
+      description: "CareCircle family medication reminder and coordination API.",
+      version: "1.0.0",
+    });
+    expect(response.body.servers).toEqual([{ url: "/", description: "Current host" }]);
+    expect(response.body.tags).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "Health" })]),
+    );
+    expect(response.body.paths).toHaveProperty("/api/v1/health");
+    expect(response.body.paths).toHaveProperty("/api/v1/health/ready");
+    expect(response.body.paths).not.toHaveProperty("/api/v1/api/v1/health");
+    expect(response.body.paths["/api/v1/health/ready"].get.responses).toHaveProperty("503");
+  });
+
+  it("isolates request IDs across concurrent asynchronous requests", async () => {
+    const [slow, fast] = await Promise.all([
+      request(app.getHttpServer()).get("/api/v1/response-tests/context/slow").expect(200),
+      request(app.getHttpServer()).get("/api/v1/response-tests/context/fast").expect(200),
+    ]);
+
+    expect(slow.body.data.requestId).toBe(slow.headers["x-request-id"]);
+    expect(fast.body.data.requestId).toBe(fast.headers["x-request-id"]);
+    expect(slow.body.data.requestId).not.toBe(fast.body.data.requestId);
+    const requestLogs = structuredLogger.info.mock.calls.map(([fields]) => fields);
+    expect(requestLogs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: "http.request.completed",
+          requestId: slow.headers["x-request-id"],
+        }),
+        expect.objectContaining({
+          event: "http.request.completed",
+          requestId: fast.headers["x-request-id"],
+        }),
+      ]),
+    );
+  });
+
+  it("rejects unknown and invalid nested DTO fields without exposing submitted values", async () => {
+    const response = await request(app.getHttpServer())
+      .post("/api/v1/response-tests/validate")
+      .send({
+        email: "not-an-email-private-value",
+        password: "short-password-secret",
+        entries: [{ name: 7 }, { name: "valid", extra: "nested-secret" }],
+        unexpectedSecret: "unknown-secret-value",
+      })
+      .expect(400);
+
+    expect(response.body.error.code).toBe("INVALID_INPUT");
+    expect(response.body.error.message).toBe("Invalid input");
+    expect(response.body.error.details).toEqual([
+      { field: "email", code: "INVALID_VALUE", message: "Invalid value" },
+      { field: "entries[0].name", code: "INVALID_VALUE", message: "Invalid value" },
+      { field: "entries[1].extra", code: "UNKNOWN_FIELD", message: "Unknown field" },
+      { field: "password", code: "INVALID_VALUE", message: "Invalid value" },
+      { field: "unexpectedSecret", code: "UNKNOWN_FIELD", message: "Unknown field" },
+    ]);
+    expect(JSON.stringify(response.body)).not.toMatch(
+      /private-value|password-secret|nested-secret|unknown-secret-value/i,
+    );
+    const loggedFields = [
+      ...structuredLogger.info.mock.calls,
+      ...structuredLogger.warn.mock.calls,
+      ...structuredLogger.error.mock.calls,
+    ];
+    expect(JSON.stringify(loggedFields)).not.toMatch(
+      /private-value|password-secret|nested-secret|unknown-secret-value/i,
+    );
+  });
+
+  it("does not implicitly convert DTO values", async () => {
+    const response = await request(app.getHttpServer())
+      .post("/api/v1/response-tests/validate")
+      .send({
+        email: "person@example.com",
+        password: "this-is-a-long-enough-password-string",
+        entries: "not-array",
+      })
+      .expect(400);
+
+    expect(response.body.error.code).toBe("INVALID_INPUT");
+    expect(response.body.error.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "entries", code: "INVALID_VALUE" }),
+      ]),
+    );
   });
 
   it("GET /api/v1/health/ready returns 200 when the database is reachable", async () => {
@@ -410,6 +565,38 @@ describe("Health endpoint (e2e)", () => {
 
     expect(response.headers["x-request-id"]).toMatch(UUID_PATTERN);
     expect(response.text ?? "").toBe("");
+  });
+
+  it("exposes the request ID header to allowed CORS clients", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/v1/response-tests/users/private-route-value")
+      .set("Origin", "http://localhost:5173")
+      .expect(200);
+
+    expect(response.headers["access-control-expose-headers"]).toContain("X-Request-Id");
+    expect(structuredLogger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "http.request.completed",
+        method: "GET",
+        route: "/api/v1/response-tests/users/:userId",
+      }),
+    );
+    expect(JSON.stringify(structuredLogger.info.mock.calls)).not.toContain("private-route-value");
+  });
+
+  it("logs an unmatched 404 without recording the requested URL", async () => {
+    await request(app.getHttpServer()).get("/api/v1/unmatched-private-route").expect(404);
+
+    expect(structuredLogger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "http.request.completed",
+        route: "unmatched",
+        statusCode: 404,
+      }),
+    );
+    expect(JSON.stringify(structuredLogger.info.mock.calls)).not.toContain(
+      "unmatched-private-route",
+    );
   });
 });
 
