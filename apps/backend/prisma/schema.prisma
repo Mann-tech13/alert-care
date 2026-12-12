@@ -225,11 +225,14 @@ model AuthChallenge {
   codeDigest   String    @map("code_digest")
   expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
   consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(6)
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  clientIpDigest Bytes   @map("client_ip_digest") @db.ByteA
   attemptCount Int       @default(0) @map("attempt_count")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([email, createdAt], map: "auth_challenges_email_created_at_idx")
+  @@index([clientIpDigest, createdAt], map: "auth_challenges_client_ip_digest_created_at_idx")
   @@map("auth_challenges")
 }
 

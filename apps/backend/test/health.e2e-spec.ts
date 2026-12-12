@@ -208,6 +208,7 @@ describe("Health endpoint (e2e)", () => {
     EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
     EMAIL_TIMEOUT_MS: process.env.EMAIL_TIMEOUT_MS,
     RESEND_DEBUG: process.env.RESEND_DEBUG,
+    AUTH_OTP_HMAC_KEY: process.env.AUTH_OTP_HMAC_KEY,
   };
   const prismaService = {
     checkConnection: jest.fn(),
@@ -233,6 +234,7 @@ describe("Health endpoint (e2e)", () => {
     process.env.EMAIL_FROM_NAME = "CareCircle";
     process.env.EMAIL_TIMEOUT_MS = "10000";
     process.env.RESEND_DEBUG = "false";
+    process.env.AUTH_OTP_HMAC_KEY = Buffer.alloc(32, 0x42).toString("base64url");
 
     const { AppModule } = await import("../src/app.module");
     const moduleRef = await Test.createTestingModule({
@@ -288,6 +290,7 @@ describe("Health endpoint (e2e)", () => {
       description: "CareCircle family medication reminder and coordination API.",
       version: "1.0.0",
     });
+
     expect(response.body.servers).toEqual([{ url: "/", description: "Current host" }]);
     expect(response.body.tags).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: "Health" })]),
@@ -309,6 +312,12 @@ describe("Health endpoint (e2e)", () => {
         .schema.required,
     ).toEqual(["error", "meta"]);
     expect(response.body.paths).not.toHaveProperty("/api/docs-yaml");
+  });
+
+  it("does not expose OTP request, verification, or session issuance routes", async () => {
+    await request(app.getHttpServer()).post("/api/v1/auth/otp/request").expect(404);
+    await request(app.getHttpServer()).post("/api/v1/auth/otp/verify").expect(404);
+    await request(app.getHttpServer()).post("/api/v1/auth/session/refresh").expect(404);
   });
 
   it("does not register Swagger UI, JSON, or YAML routes in production", async () => {

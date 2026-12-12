@@ -9,6 +9,7 @@ const config: EnvironmentConfig = {
   emailProvider: "disabled",
   emailFromName: "CareCircle",
   emailTimeoutMs: 10_000,
+  authOtpHmacKey: undefined,
 };
 
 class SlowPrismaService extends PrismaService {

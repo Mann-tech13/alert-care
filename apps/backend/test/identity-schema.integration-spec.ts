@@ -101,6 +101,7 @@ describe("identity schema integration", () => {
         email,
         codeDigest: `keyed-digest-${randomUUID()}`,
         expiresAt,
+        clientIpDigest: Buffer.alloc(32, 1),
       },
     });
     challengeIds.push(challenge.id);
@@ -116,6 +117,48 @@ describe("identity schema integration", () => {
           codeDigest: `keyed-digest-${randomUUID()}`,
           expiresAt: new Date(Date.now() + 60_000),
           attemptCount: -1,
+          clientIpDigest: Buffer.alloc(32, 1),
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("enforces challenge attempt, IP digest, and lifecycle integrity checks", async () => {
+    const expiresAt = new Date(Date.now() + 60_000);
+    const base = {
+      codeDigest: `keyed-digest-${randomUUID()}`,
+      expiresAt,
+      clientIpDigest: Buffer.alloc(32, 2),
+    };
+
+    await expect(
+      prisma.authChallenge.create({
+        data: {
+          ...base,
+          email: `too-many-attempts-${randomUUID()}@example.test`,
+          attemptCount: 6,
+        },
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.authChallenge.create({
+        data: {
+          ...base,
+          email: `short-ip-digest-${randomUUID()}@example.test`,
+          clientIpDigest: Buffer.alloc(31, 2),
+        },
+      }),
+    ).rejects.toThrow();
+
+    const consumedAt = new Date();
+    await expect(
+      prisma.authChallenge.create({
+        data: {
+          ...base,
+          email: `double-terminal-state-${randomUUID()}@example.test`,
+          consumedAt,
+          invalidatedAt: consumedAt,
         },
       }),
     ).rejects.toThrow();

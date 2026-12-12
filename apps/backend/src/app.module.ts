@@ -9,6 +9,7 @@ import { ResponseEnvelopeInterceptor } from "./common/interceptors/response-enve
 import { HealthModule } from "./modules/health/health.module";
 import { createGlobalValidationPipe } from "./common/pipes/global-validation.pipe";
 import { EmailModule } from "./modules/email/email.module";
+import { AuthModule } from "./modules/auth/auth.module";
 
 const backendEnvPath =
   process.cwd().endsWith("apps\\backend") || process.cwd().endsWith("apps/backend")
@@ -26,6 +27,7 @@ const backendEnvPath =
     CommonModule,
     HealthModule,
     EmailModule,
+    AuthModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

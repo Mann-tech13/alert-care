@@ -12,6 +12,7 @@ export interface EnvironmentConfig {
   emailFromAddress?: string;
   emailFromName: string;
   emailTimeoutMs: number;
+  authOtpHmacKey?: Buffer;
 }
 
 const postgresUrlSchema = z
@@ -62,6 +63,10 @@ const optionalEmailValue = (schema: z.ZodType<string>) =>
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     schema.optional(),
   );
+const optionalOtpHmacKey = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().optional(),
+);
 
 const rawEnvironmentSchema = z.object({
   NODE_ENV: nodeEnvironmentSchema,
@@ -84,7 +89,19 @@ const rawEnvironmentSchema = z.object({
       ),
   ),
   EMAIL_TIMEOUT_MS: emailTimeoutSchema,
+  AUTH_OTP_HMAC_KEY: optionalOtpHmacKey,
 });
+
+function decodeOtpHmacKey(value: string): Buffer | undefined {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+    return undefined;
+  }
+  const decoded = Buffer.from(value, "base64url");
+  if (decoded.toString("base64url") !== value || decoded.byteLength < 32) {
+    return undefined;
+  }
+  return decoded;
+}
 
 export type RawEnvironment = z.input<typeof rawEnvironmentSchema>;
 
@@ -175,6 +192,26 @@ export const environmentSchema = rawEnvironmentSchema
         });
       }
     }
+
+    if (environment.NODE_ENV === "production" && !environment.AUTH_OTP_HMAC_KEY) {
+      context.addIssue({
+        code: "custom",
+        path: ["AUTH_OTP_HMAC_KEY"],
+        message: "AUTH_OTP_HMAC_KEY is required in production",
+      });
+    }
+
+    if (
+      environment.AUTH_OTP_HMAC_KEY !== undefined &&
+      decodeOtpHmacKey(environment.AUTH_OTP_HMAC_KEY) === undefined
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["AUTH_OTP_HMAC_KEY"],
+        message:
+          "AUTH_OTP_HMAC_KEY must be canonical unpadded base64url encoding of at least 32 bytes",
+      });
+    }
   })
   .transform((environment): EnvironmentConfig => {
     const explicitOrigins = parseCorsOrigins(environment.CORS_ORIGINS);
@@ -190,6 +227,9 @@ export const environmentSchema = rawEnvironmentSchema
       emailFromAddress: environment.EMAIL_FROM_ADDRESS,
       emailFromName: environment.EMAIL_FROM_NAME ?? "CareCircle",
       emailTimeoutMs: environment.EMAIL_TIMEOUT_MS,
+      authOtpHmacKey: environment.AUTH_OTP_HMAC_KEY
+        ? decodeOtpHmacKey(environment.AUTH_OTP_HMAC_KEY)
+        : undefined,
     };
   });
 

@@ -43,8 +43,17 @@ Backend configuration variables:
 - `EMAIL_FROM_ADDRESS`: validated sender address, required when using Resend.
 - `EMAIL_FROM_NAME`: sender display name; defaults to `CareCircle`.
 - `EMAIL_TIMEOUT_MS`: Resend request timeout from 1000 to 60000 milliseconds; defaults to `10000`.
+- `AUTH_OTP_HMAC_KEY`: optional outside production while OTP infrastructure is disabled; production requires canonical unpadded base64url encoding of at least 32 cryptographically random bytes.
 
 Externally supplied environment variables take precedence over `apps/backend/.env`. The backend validates configuration at startup and exits before listening if values are missing or invalid. Production requires Resend and valid sender credentials; the disabled provider is not permitted there. Validation errors identify variable names and safe descriptions without printing database URLs, password values, or email credentials.
+
+Generate a local OTP key with Node.js, then keep it only in an ignored local environment file or a secret manager:
+
+```powershell
+node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url') + '\n')"
+```
+
+Never commit or log the generated value. Development and test may omit the key only while OTP infrastructure remains disabled; the internal service refuses to persist a challenge without it. Production startup fails closed if it is missing or malformed. Changing this key invalidates outstanding OTP digests; because the IP rate-limit key is derived with HKDF and a distinct context, changing it also resets IP fingerprints. Keep the key stable for at least the one-hour rate-limit window and five-minute challenge lifetime. No key-rotation framework is implemented.
 
 ### Docker PostgreSQL prerequisites
 
@@ -135,7 +144,7 @@ npm run db:migrate:status --workspace=@carecircle/backend
 
 These commands use `apps/backend/.env` unless an externally supplied `DATABASE_URL` overrides it. Confirm the target database before running migration commands. Do not use `prisma db push` or `prisma migrate reset`.
 
-The identity schema uses PostgreSQL `citext` for case-insensitive email uniqueness on users and authentication challenges. Comparisons are case-insensitive, but the database does not trim whitespace or canonicalize stored email strings; application input handling must do that consistently. `auth_challenges.attempt_count >= 0` is enforced by a SQL CHECK constraint. Challenge expiration and session expiration/revocation are stored data; the database does not automatically expire challenges, revoke sessions, or enforce authentication policy.
+The identity schema uses PostgreSQL `citext` for case-insensitive email uniqueness on users and authentication challenges. Comparisons are case-insensitive, but the database does not trim whitespace or canonicalize stored email strings; application input handling must do that consistently. Challenge attempts are constrained to `0..5`. Authentication challenges store a separate nullable `invalidated_at` lifecycle timestamp (successful consumption remains `consumed_at`) and a required 32-byte HMAC digest of the canonical client IP; raw IP addresses are not stored. Challenge expiration and session expiration/revocation are stored data; the database does not automatically expire challenges, revoke sessions, or enforce authentication policy.
 
 #### Family, membership, and consent integrity
 
@@ -296,9 +305,9 @@ DTOs must use `class-validator` decorators. The global validation pipe transform
 
 Backend logging uses structured JSON. HTTP completion and abort events contain only the generated request ID, a recognized HTTP method, the registered route template (or `unmatched`), status code, and monotonic duration. Request URLs, query strings, headers, request bodies, credentials, tokens, and medication details are not logged. Unexpected exception diagnostics include only request ID and a sanitized exception type; public error responses remain sanitized.
 
-### Email module
+### Email and internal OTP module
 
-The backend exports an injectable `EmailService` backed by Resend in production and a disabled provider in local development unless configured otherwise. It currently only renders and sends a supplied six-digit OTP email; it does not generate or verify codes, persist challenges, register accounts, enforce rate limits, expose authentication endpoints, or send invitation emails.
+The backend exports an injectable `EmailService` backed by Resend in production and a disabled provider in local development unless configured otherwise. `EmailService` remains a provider boundary that renders and sends a supplied six-digit OTP; it does not generate/verify codes, persist challenges, register accounts, enforce rate limits, expose authentication endpoints, or send invitation emails.
 
 The OTP template includes plain-text and HTML bodies with the supplied expiry duration. Automated tests inject a configurable in-memory mock; mock delivery cannot be selected through runtime environment configuration, and tests never call Resend. No live provider request was made during this implementation.
 
@@ -307,6 +316,16 @@ Delivery results distinguish `accepted` (Resend accepted the API request, not pr
 Email diagnostics allowlist only provider name, outcome/reason, duration, and request ID. Recipient addresses, OTP values, subject/body, API keys, raw SDK responses, and provider error text are not logged. The disabled provider reports `disabled`, never `accepted`.
 
 The Resend SDK's `RESEND_DEBUG=true` mode is rejected when Resend is selected because it can log raw provider errors. Do not enable provider debug logging in application environments.
+
+The internal `AuthModule` now supports OTP request preparation only. It generates six-digit codes with `crypto.randomInt`, stores only a versioned HMAC-SHA256 digest bound to challenge ID and normalized email, and keeps the plaintext code transient for the provider call. Email is trimmed and lowercased without plus-tag removal or provider-specific normalization. The request DTO accepts only email; future HTTP adapters must derive a trusted client IP from infrastructure and must not accept one from the body or trust arbitrary `X-Forwarded-For`.
+
+The approved limits are five admitted requests per normalized email per rolling hour, twenty per canonical client IP per rolling hour, and a 60-second email cooldown. PostgreSQL challenge rows are the admitted-request ledger; consumed, invalidated, expired, and delivery-failed challenges continue to count inside the rolling window. Rejected/throttled attempts create no row. Email and IP identifiers use separate HMAC domains derived from the OTP key. A transaction at `READ COMMITTED` acquires namespaced transaction-scoped advisory locks in deterministic sorted order, evaluates all limits using PostgreSQL `clock_timestamp()`, invalidates prior eligible challenges, and inserts the replacement. Lock and transaction waits are bounded. The one-hour lower boundary is exclusive: an event exactly one hour old no longer counts; the cooldown permits a request exactly 60 seconds after the last admitted request when other limits allow it.
+
+The internal rate-limit error carries a positive, rounded-up retry duration. A future endpoint must map it to HTTP 429, the account-independent `RATE_LIMITED` error contract, and an integer `Retry-After` header. The current global exception filter does not set that header, and no OTP endpoint exists yet. The future response contract is `202` with `challengeId`, a generic message, and `retryAfterSeconds`; this module does not expose provider details or return the OTP. Rejected/disabled delivery invalidates only the exact challenge; ambiguous delivery preserves it without automatic retry. If exact invalidation after a definitive rejection fails, the service returns an unavailable error and logs only an allowlisted category/type.
+
+There is deliberately no public OTP request, verification, or session-issuance route. No user or session is created. Do not expose OTP endpoints until atomic verification, user eligibility, secure session issuance, and delivery-failure HTTP semantics are implemented and reviewed. Synchronous email delivery retains failure windows: a crash after challenge commit can leave an unsent challenge valid for up to five minutes; provider acceptance followed by timeout is ambiguous; and a failed rejection invalidation can leave the challenge usable until expiry. An older delivery callback can only target its own challenge and cannot invalidate a replacement.
+
+Challenge rows must remain for the full rolling-hour window. A 24-hour bounded retention period for expired/terminal challenge rows is proposed, not approved; no cleanup job exists. Privacy retention and cleanup coordination remain open. Repeated rejected requests do not create database rows; infrastructure-level abuse controls for those requests remain a separate deployment concern.
 
 ### Swagger and OpenAPI
 

@@ -14,5 +14,6 @@ export const backendConfigProvider = {
     emailFromAddress: configService.get<EnvironmentConfig["emailFromAddress"]>("emailFromAddress"),
     emailFromName: configService.getOrThrow<string>("emailFromName"),
     emailTimeoutMs: configService.getOrThrow<number>("emailTimeoutMs"),
+    authOtpHmacKey: configService.get<EnvironmentConfig["authOtpHmacKey"]>("authOtpHmacKey"),
   }),
 };

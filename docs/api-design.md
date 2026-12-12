@@ -74,6 +74,29 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 | GET /me/notification-preferences           | Session            | sound/vibration                                                                  |
 | PATCH /me/notification-preferences         | Session            | soundEnabled, vibrationEnabled (no global mute)                                  |
 
+The authentication rows in the catalog are future contracts, not registered routes. As of Step 3.4.2, OTP request, OTP verification, and session issuance/refresh endpoints are absent and return 404. Do not expose them until secure atomic verification and session issuance are implemented and delivery-failure HTTP semantics are approved.
+
+### Future OTP request contract
+
+`POST /auth/otp/request` accepts only `{ "email": "person@example.com" }`. The service trims surrounding whitespace and lowercases the address; it preserves plus-address tags and applies no provider-specific alias normalization. The future transport adapter must supply a trusted, canonical client IP from infrastructure; request bodies cannot specify an IP, OTP, or challenge ID.
+
+The future `202 Accepted` response is wrapped in the standard success envelope:
+
+```json
+{
+  "data": {
+    "challengeId": "uuid",
+    "message": "If eligible, an OTP will be sent to your email.",
+    "retryAfterSeconds": 60
+  },
+  "meta": { "requestId": "uuid" }
+}
+```
+
+It is account-independent and does not promise inbox delivery. The approved code is six numeric digits, valid for five minutes, with a maximum of five future verification attempts. New admitted requests invalidate the previous eligible challenge. Limits are five requests per normalized email and twenty per canonical source IP in a rolling hour, plus a 60-second per-email cooldown. Database event timestamps at or before `database_now - 1 hour` are outside the window; exactly 60 seconds after the last admitted request is eligible if both hourly limits permit. The throttled contract is HTTP 429 with `RATE_LIMITED`, a generic message, and an integer `Retry-After` header computed from the earliest time when all applicable limits permit another request. The current global exception filter does not set `Retry-After`; the future controller must do so explicitly.
+
+Provider acceptance is not delivery confirmation. Definitive rejection/disabled delivery invalidates only the matching challenge; ambiguous outcomes preserve it without retry. Rate-limit accounting persists for failed sends. Public response behavior for definitive provider failures remains unapproved; do not expose the endpoint until the behavior is decided.
+
 ## Critical DTO examples
 
 POST /parents/:id/medications (Idempotency-Key required)
@@ -112,4 +135,4 @@ Dashboard: data {date,timezone,counts:{total,upcoming,due,takenReported,skippedR
 
 ## Errors and security
 
-400 INVALID_INPUT, INVALID_TRANSITION; 401 UNAUTHENTICATED, SESSION_EXPIRED; 403 FORBIDDEN_ROLE, FORBIDDEN_PROFILE, CONSENT_REQUIRED; 404 NOT_FOUND; 409 VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, ALREADY_MEMBER, PARENT_PROFILE_ALREADY_ACTIVE, LAST_ADMIN, DUPLICATE_INVITATION; 410 INVITATION_EXPIRED, INVITATION_USED; 422 INVALID_RECURRENCE, OUTSIDE_RESPONSE_WINDOW; 429 RATE_LIMITED, OTP_ATTEMPTS_EXCEEDED; 503 TEMPORARILY_UNAVAILABLE. Generic OTP messages, verified-email bound invitations, no raw token in logs, redacted tracing, strict DTOs, cursor bound to filters and authorization, rate limits and request size caps. Generate OpenAPI from decorators; contract tests plus real PostgreSQL authorization/concurrency tests. Limits and security parameters are initial engineering choices, validate before public launch.
+400 INVALID_INPUT, INVALID_TRANSITION; 401 UNAUTHENTICATED, SESSION_EXPIRED; 403 FORBIDDEN_ROLE, FORBIDDEN_PROFILE, CONSENT_REQUIRED; 404 NOT_FOUND; 409 VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, ALREADY_MEMBER, PARENT_PROFILE_ALREADY_ACTIVE, LAST_ADMIN, DUPLICATE_INVITATION; 410 INVITATION_EXPIRED, INVITATION_USED; 422 INVALID_RECURRENCE, OUTSIDE_RESPONSE_WINDOW; 429 RATE_LIMITED, OTP_ATTEMPTS_EXCEEDED; 503 TEMPORARILY_UNAVAILABLE. OTP throttle errors use a generic account-independent message and `Retry-After`; no raw provider outcomes, tokens, codes, email addresses, or IP addresses are logged. Use strict DTOs and request size caps; bind cursors to filters and authorization. Generate OpenAPI from decorators; contract tests plus real PostgreSQL authorization/concurrency tests. Limits and security parameters require validation before public launch.

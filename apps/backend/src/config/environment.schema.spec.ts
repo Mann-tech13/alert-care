@@ -1,5 +1,7 @@
 import { environmentSchema } from "./environment.schema";
 
+const syntheticOtpKey = Buffer.alloc(32, 0x5a).toString("base64url");
+
 function parse(input: Record<string, unknown>) {
   return environmentSchema.safeParse(input);
 }
@@ -74,11 +76,55 @@ describe("environmentSchema", () => {
       CORS_ORIGINS: "https://app.example.com",
       RESEND_API_KEY: "re_test_placeholder",
       EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      AUTH_OTP_HMAC_KEY: syntheticOtpKey,
     };
 
     expect(parse(production).success).toBe(true);
     expect(parse({ ...production, EMAIL_PROVIDER: "disabled" }).success).toBe(false);
     expect(parse({ ...production, EMAIL_PROVIDER: "mock" }).success).toBe(false);
+  });
+
+  it("decodes a dedicated OTP key and rejects malformed or undersized encodings safely", () => {
+    const base = {
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      AUTH_OTP_HMAC_KEY: syntheticOtpKey,
+    };
+    const valid = parse(base);
+
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.authOtpHmacKey).toEqual(Buffer.alloc(32, 0x5a));
+    }
+
+    for (const invalidKey of [
+      "contains-secret-sentinel!",
+      Buffer.alloc(31, 1).toString("base64url"),
+    ]) {
+      const result = parse({ ...base, AUTH_OTP_HMAC_KEY: invalidKey });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(JSON.stringify(result.error.issues)).not.toContain(invalidKey);
+      }
+    }
+  });
+
+  it("requires an OTP key in production but permits local authentication to remain disabled", () => {
+    const production = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      CORS_ORIGINS: "https://app.example.com",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
+    };
+
+    expect(parse(production).success).toBe(false);
+    expect(parse({ ...production, AUTH_OTP_HMAC_KEY: syntheticOtpKey }).success).toBe(true);
+    expect(
+      parse({
+        NODE_ENV: "development",
+        DATABASE_URL: "postgresql://carecircle:local-placeholder@127.0.0.1:5432/carecircle",
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects invalid sender addresses and unbounded email timeouts", () => {
@@ -159,6 +205,7 @@ describe("environmentSchema", () => {
       CORS_ORIGINS: "https://app.example.com,https://admin.example.com",
       RESEND_API_KEY: "re_test_placeholder",
       EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      AUTH_OTP_HMAC_KEY: syntheticOtpKey,
     });
 
     expect(result.success).toBe(true);
