@@ -19,6 +19,11 @@
 - Step 3.4.2: OTP request and verification remain unavailable through public routes until secure verification and session issuance are implemented. The future request contract is `202` with generic content and `challengeId`; throttling maps to `429 RATE_LIMITED` and `Retry-After`. Delivery-failure HTTP semantics must be approved before exposing the route.
 - Step 3.4.2: Retain challenge/request records for at least the complete rolling-hour window. A 24-hour cleanup retention period is a proposal only; no retention duration or cleanup job is approved or implemented.
 
+- Step 3.4.3: OTP consumption is atomic and single-use. Persist incorrect attempts before returning an authentication error. Invalidate the challenge on the fifth incorrect attempt. Invalid, expired, consumed, invalidated, and exhausted challenges share one generic authentication rejection.
+- Step 3.4.3: Disabled accounts receive the same generic rejection. A correct OTP for a disabled account invalidates the exact challenge and leaves the account unchanged.
+- Step 3.4.3: Verification has a separate PostgreSQL-backed limit of 30 admitted submissions per canonical IP per rolling 15 minutes. Structurally valid submissions count regardless of authentication outcome, including when no challenge exists.
+- Step 3.4.3: Verification and verified user resolution must participate in a caller-owned transaction. Step 3.5.1 will commit session issuance, user resolution, and successful challenge consumption together. Authentication endpoints remain internal until secure session issuance is ready.
+
 ## Proposed implementation defaults requiring verification, not separate user approvals
 
 10-minute automatic repeat; 14-day rolling horizon; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention duration and cleanup, detailed key rotation operations, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.

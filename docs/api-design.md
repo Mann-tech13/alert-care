@@ -74,7 +74,7 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 | GET /me/notification-preferences           | Session            | sound/vibration                                                                  |
 | PATCH /me/notification-preferences         | Session            | soundEnabled, vibrationEnabled (no global mute)                                  |
 
-The authentication rows in the catalog are future contracts, not registered routes. As of Step 3.4.2, OTP request, OTP verification, and session issuance/refresh endpoints are absent and return 404. Do not expose them until secure atomic verification and session issuance are implemented and delivery-failure HTTP semantics are approved.
+The authentication rows in the catalog describe future routes. As of Step 3.4.3, OTP request, OTP verification, and session issuance/refresh endpoints remain absent and return 404. Public exposure requires secure session issuance and approved delivery-failure HTTP semantics.
 
 ### Future OTP request contract
 
@@ -96,6 +96,12 @@ The future `202 Accepted` response is wrapped in the standard success envelope:
 It is account-independent and does not promise inbox delivery. The approved code is six numeric digits, valid for five minutes, with a maximum of five future verification attempts. New admitted requests invalidate the previous eligible challenge. Limits are five requests per normalized email and twenty per canonical source IP in a rolling hour, plus a 60-second per-email cooldown. Database event timestamps at or before `database_now - 1 hour` are outside the window; exactly 60 seconds after the last admitted request is eligible if both hourly limits permit. The throttled contract is HTTP 429 with `RATE_LIMITED`, a generic message, and an integer `Retry-After` header computed from the earliest time when all applicable limits permit another request. The current global exception filter does not set `Retry-After`; the future controller must do so explicitly.
 
 Provider acceptance is not delivery confirmation. Definitive rejection/disabled delivery invalidates only the matching challenge; ambiguous outcomes preserve it without retry. Rate-limit accounting persists for failed sends. Public response behavior for definitive provider failures remains unapproved; do not expose the endpoint until the behavior is decided.
+
+### Future OTP verification contract
+
+`POST /auth/otp/verify` will accept `email`, a UUID v4 `challengeId`, a six-character ASCII digit string `code`, and a `platform` value for Step 3.5.1 session handling. The internal verification DTO covers the first three fields. The transport supplies trusted IP separately. Malformed input maps to `400 INVALID_INPUT` before rate-limit admission. Structurally valid submissions, including unknown challenge IDs, count toward the independent 30-per-IP rolling 15-minute limit. Throttling maps to `429 RATE_LIMITED` with integer `Retry-After`.
+
+All authentication rejections map to `401 UNAUTHENTICATED` with the message `Invalid or expired verification code.` and empty details. Remaining attempts, challenge state, and account eligibility stay internal. Infrastructure failures use `503 TEMPORARILY_UNAVAILABLE`.
 
 ## Critical DTO examples
 

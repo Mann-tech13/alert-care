@@ -56,7 +56,7 @@ export function deriveRateLimitKey(otpKey: Buffer): Buffer {
 
 export function createRateLimitDigest(
   rateLimitKey: Buffer,
-  namespace: "email" | "ip",
+  namespace: "email" | "ip" | "verification-ip",
   canonicalValue: string,
 ): Buffer {
   if (rateLimitKey.byteLength < 32) {

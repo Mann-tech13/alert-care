@@ -236,6 +236,15 @@ model AuthChallenge {
   @@map("auth_challenges")
 }
 
+model OtpVerificationEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  clientIpDigest Bytes    @map("client_ip_digest") @db.ByteA
+  admittedAt     DateTime @map("admitted_at") @db.Timestamptz(6)
+
+  @@index([clientIpDigest, admittedAt], map: "otp_verification_events_ip_admitted_at_idx")
+  @@map("otp_verification_events")
+}
+
 model Session {
   id               String    @id @default(uuid()) @db.Uuid
   userId           String    @map("user_id") @db.Uuid

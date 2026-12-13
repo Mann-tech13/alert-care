@@ -4,12 +4,15 @@
 **Project:** CareCircle  
 **Repository:** Mann-tech13/alert-care  
 **Product phase:** Phase 1 — MVP  
-**Current milestone:** Milestone 3 — Backend foundation and authentication  
-**Last verified step:** 3.4.2 — Secure OTP generation, challenge persistence and rate limiting  
-**Next step pending developer instruction:** 3.4.3 — Atomic OTP verification  
+**Current milestone:** Milestone 3 — Backend foundation and authentication
+
+**Last verified step:** 3.4.3 — Atomic OTP verification and verified user resolution
+
+**Next step pending developer instruction:** 3.5.1 — Session issuance
+
 **Last updated:** December 13, 2026
 
-Step 3.4.2 verification supersedes the historical pre-implementation notes below. The developer approved `20261207100000_add_otp_rate_limit_metadata`. The applied migration in `carecircle_test` matched the approved SQL, and all 44 PostgreSQL integration tests passed there before deployment to `carecircle`. Both local databases now report seven applied migrations and 25 application tables. The working-tree baseline passed 113 unit tests and 29 backend E2E tests. OTP request handling remains internal. Verification, session issuance, and public authentication routes remain pending.
+Step 3.4.3 verification supersedes the historical notes below. The developer approved `20261213100000_add_otp_verification_events`. All 63 PostgreSQL integration tests passed on `carecircle_test` before the same migration was deployed to `carecircle`. Both local databases report eight applied migrations with matching checksums and 26 application tables. The backend also passed 126 unit tests and 29 E2E tests. OTP request and verification handling remain internal. Public authentication routes and session issuance await Step 3.5.1.
 
 ---
 
@@ -302,7 +305,7 @@ The AuthModule is planned for Step 3.4.2 and should not be assumed to exist unti
 | 3.3              | Swagger and OpenAPI                             | Completed                                    |
 | 3.4.1            | Email infrastructure and Resend                 | Completed                                    |
 | 3.4.2            | OTP generation, persistence and rate limiting   | Implemented and verified on local PostgreSQL |
-| 3.4.3            | Atomic OTP verification                         | Pending                                      |
+| 3.4.3            | Atomic OTP verification                         | Implemented and verified on local PostgreSQL |
 | 3.5.1            | Session issuance                                | Pending                                      |
 | 3.5.2            | Refresh rotation and logout                     | Pending                                      |
 | 3.5.3            | Authentication guards                           | Pending                                      |
