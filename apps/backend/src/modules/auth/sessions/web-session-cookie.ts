@@ -1,10 +1,23 @@
 import type { CookieOptions } from "express";
 import type { NodeEnvironment } from "../../../config/environment.schema";
 
-type WebSessionCookiePolicy = {
+type WebSessionClearCookiePolicy = {
   name: "__Host-carecircle_session" | "carecircle_session_dev";
-  options: Pick<CookieOptions, "httpOnly" | "secure" | "sameSite" | "path" | "expires">;
+  options: Pick<CookieOptions, "httpOnly" | "secure" | "sameSite" | "path">;
 };
+
+type WebSessionCookiePolicy = WebSessionClearCookiePolicy & {
+  options: { expires: Date };
+};
+
+/** Pass to Express clearCookie, which supplies the expired date. */
+export function webSessionClearCookiePolicy(nodeEnv: NodeEnvironment): WebSessionClearCookiePolicy {
+  const secure = nodeEnv === "production";
+  return {
+    name: secure ? "__Host-carecircle_session" : "carecircle_session_dev",
+    options: { httpOnly: true, secure, sameSite: "lax", path: "/" },
+  };
+}
 
 export function webSessionCookiePolicy(
   nodeEnv: NodeEnvironment,
@@ -16,9 +29,9 @@ export function webSessionCookiePolicy(
   if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
     return null;
   }
-  const secure = nodeEnv === "production";
+  const { name, options } = webSessionClearCookiePolicy(nodeEnv);
   return {
-    name: secure ? "__Host-carecircle_session" : "carecircle_session_dev",
-    options: { httpOnly: true, secure, sameSite: "lax", path: "/", expires: new Date(expiresAtMs) },
+    name,
+    options: { ...options, expires: new Date(expiresAtMs) },
   };
 }

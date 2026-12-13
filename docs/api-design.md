@@ -105,6 +105,10 @@ All authentication rejections map to `401 UNAUTHENTICATED` with the message `Inv
 
 For future web login, send the session credential exclusively through the host-only HttpOnly cookie. Successful JSON may contain safe user and session metadata. Future web OTP request and verification, authenticated mutations, logout, and revocation require the Origin and CSRF checks under review in the architecture. The cookie policy exists internally. Transport and CSRF middleware remain pending.
 
+Android refresh exists as an internal operation. It accepts only the purpose-prefixed refresh credential. It returns replacement credentials after commit and preserves the original absolute deadline. Unknown, expired, revoked, and replayed credentials share the same generic authentication rejection. Public refresh transport, abuse controls, and access-token guards remain pending.
+
+Logout and owned-session revocation exist internally. Future transport must obtain actor identity from the validated authentication context and accept only the remote target identifier from request data. Missing and inaccessible remote targets share a generic not-found response. Web logout can use the internal Express clear-cookie policy after database revocation. Repeated logout behavior for an already revoked credential and public CSRF enforcement remain pending.
+
 ## Critical DTO examples
 
 POST /parents/:id/medications (Idempotency-Key required)

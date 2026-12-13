@@ -31,6 +31,11 @@
 - Step 3.5.1 implementation convention: Prefix opaque web, Android access, and Android refresh credentials with `ccw1_`, `cca1_`, and `ccr1_`, respectively. Each suffix is canonical unpadded base64url encoding of 32 independently generated random bytes. Hash the complete credential, including its purpose prefix, to lowercase SHA-256 hex. A verifier must check the expected prefix and use the corresponding platform and digest column.
 - Step 3.5.1 cookie policy: Production uses `__Host-carecircle_session` and local HTTP uses `carecircle_session_dev`. Both are host-only, HttpOnly, SameSite=Lax, and scoped to `/`. Production always sets Secure. Use an absolute Expires value rounded down to the database deadline's UTC second. CSRF enforcement and its design approvals remain a public exposure gate.
 
+- Step 3.5.2: Rotate Android access and refresh credentials atomically. The previous access credential is invalidated immediately. Refresh credentials are strictly single-use, and concurrent reuse of a rotated credential triggers replay revocation.
+- Step 3.5.2: Retain every rotated refresh digest through the session's original 30-day absolute deadline. Replay revokes only the affected session and its credential family. Rotation preserves that deadline.
+- Step 3.5.2: Ordinary logout revokes only the current session. Authenticated users may revoke their own other sessions. Session revocation atomically deactivates associated device installations and preserves session and installation history.
+- Step 3.5.2: Database changes require separate approval. Authentication routes remain internal until Step 3.5.3.
+
 ## Proposed implementation defaults requiring verification, not separate user approvals
 
 10-minute automatic repeat; 14-day rolling horizon; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention duration and cleanup, detailed key rotation operations, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.

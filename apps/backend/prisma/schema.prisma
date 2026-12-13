@@ -262,10 +262,24 @@ model Session {
 
   user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   deviceInstallations DeviceInstallation[] @relation("DeviceInstallationSession")
+  refreshTokenHistory SessionRefreshTokenHistory[]
 
   @@unique([userId, id], map: "sessions_user_id_id_key")
+  @@unique([id, platform], map: "sessions_id_platform_key")
   @@index([userId], map: "sessions_user_id_idx")
   @@map("sessions")
+}
+
+model SessionRefreshTokenHistory {
+  tokenDigest     String   @id(map: "session_refresh_token_history_pkey") @map("token_digest")
+  sessionId       String   @map("session_id") @db.Uuid
+  sessionPlatform String   @default("ANDROID") @map("session_platform")
+  rotatedAt       DateTime @map("rotated_at") @db.Timestamptz(6)
+
+  session Session @relation(fields: [sessionId, sessionPlatform], references: [id, platform], onDelete: Restrict, onUpdate: Restrict, map: "session_refresh_token_history_session_fkey")
+
+  @@index([sessionId, rotatedAt], map: "session_refresh_token_history_session_rotated_at_idx")
+  @@map("session_refresh_token_history")
 }
 
 model FamilyWorkspace {

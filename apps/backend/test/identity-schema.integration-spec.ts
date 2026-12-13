@@ -53,7 +53,9 @@ describe("identity schema integration", () => {
 
   afterEach(async () => {
     if (sessionIds.length > 0) {
-      await prisma.session.deleteMany({ where: { id: { in: sessionIds.splice(0) } } });
+      const ids = sessionIds.splice(0);
+      await prisma.sessionRefreshTokenHistory.deleteMany({ where: { sessionId: { in: ids } } });
+      await prisma.session.deleteMany({ where: { id: { in: ids } } });
     }
     if (challengeIds.length > 0) {
       await prisma.authChallenge.deleteMany({
@@ -299,6 +301,82 @@ describe("identity schema integration", () => {
       },
     });
     expect(await prisma.session.findUnique({ where: { id: session.id } })).toEqual(session);
+  });
+
+  it("stores multiple uniquely hashed refresh generations and restricts their session relationship", async () => {
+    const userId = await createUser();
+    const rotatedAt = new Date();
+    const expiresAt = new Date(rotatedAt.getTime() + 60_000);
+    const base = { userId, expiresAt, lastSeenAt: rotatedAt };
+    const android = await prisma.session.create({
+      data: {
+        ...base,
+        platform: "ANDROID",
+        tokenDigest: randomBytes(32).toString("hex"),
+        refreshTokenDigest: randomBytes(32).toString("hex"),
+        accessExpiresAt: expiresAt,
+      },
+    });
+    sessionIds.push(android.id);
+    const web = await prisma.session.create({
+      data: { ...base, platform: "WEB", tokenDigest: randomBytes(32).toString("hex") },
+    });
+    sessionIds.push(web.id);
+
+    const first = {
+      sessionId: android.id,
+      rotatedAt,
+      tokenDigest: randomBytes(32).toString("hex"),
+    };
+    const second = {
+      ...first,
+      rotatedAt: new Date(rotatedAt.getTime() + 1000),
+      tokenDigest: randomBytes(32).toString("hex"),
+    };
+    await prisma.sessionRefreshTokenHistory.createMany({ data: [first, second] });
+    expect(
+      await prisma.sessionRefreshTokenHistory.findMany({
+        where: { sessionId: android.id },
+        orderBy: { rotatedAt: "asc" },
+      }),
+    ).toEqual([first, second].map((entry) => ({ ...entry, sessionPlatform: "ANDROID" })));
+    await expect(
+      prisma.sessionRefreshTokenHistory.findUnique({
+        where: { tokenDigest: first.tokenDigest },
+      }),
+    ).resolves.toMatchObject({ sessionId: android.id });
+    await expect(prisma.sessionRefreshTokenHistory.create({ data: first })).rejects.toMatchObject({
+      code: "P2002",
+    });
+
+    const next = { ...first, tokenDigest: randomBytes(32).toString("hex") };
+    for (const sessionId of [web.id, randomUUID()]) {
+      await expect(
+        prisma.sessionRefreshTokenHistory.create({ data: { ...next, sessionId } }),
+      ).rejects.toMatchObject({ code: "P2003" });
+    }
+    for (const [sessionPlatform, tokenDigest, constraint] of [
+      ["ANDROID", "malformed", "session_refresh_token_history_digest_format_check"],
+      ["WEB", next.tokenDigest, "session_refresh_token_history_android_check"],
+    ]) {
+      await expect(prisma.$executeRaw`
+        INSERT INTO "session_refresh_token_history"
+          ("token_digest", "session_id", "session_platform", "rotated_at")
+        VALUES (${tokenDigest}, ${android.id}::uuid, ${sessionPlatform}, ${rotatedAt})
+      `).rejects.toMatchObject({
+        code: "P2010",
+        meta: { driverAdapterError: { message: expect.stringContaining(constraint) } },
+      });
+    }
+    await expect(prisma.session.delete({ where: { id: android.id } })).rejects.toMatchObject({
+      code: "P2003",
+    });
+    await expect(
+      prisma.session.update({
+        where: { id: android.id },
+        data: { platform: "WEB", refreshTokenDigest: null, accessExpiresAt: null },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
   });
 
   it("rejects sessions that reference a nonexistent user", async () => {

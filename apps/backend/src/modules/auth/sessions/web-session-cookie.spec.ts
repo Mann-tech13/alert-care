@@ -1,4 +1,4 @@
-import { webSessionCookiePolicy } from "./web-session-cookie";
+import { webSessionClearCookiePolicy, webSessionCookiePolicy } from "./web-session-cookie";
 
 describe("web session cookie policy", () => {
   const now = new Date("2026-12-13T12:00:00.250Z");
@@ -10,6 +10,21 @@ describe("web session cookie policy", () => {
   afterEach(() => {
     jest.useRealTimers();
   });
+
+  it.each([
+    ["production", "__Host-carecircle_session", true],
+    ["development", "carecircle_session_dev", false],
+  ] as const)(
+    "matches the %s cookie scope for Express clearCookie",
+    (environment, name, secure) => {
+      const clearing = webSessionClearCookiePolicy(environment);
+      expect(clearing).toEqual({
+        name,
+        options: { httpOnly: true, secure, sameSite: "lax", path: "/" },
+      });
+      expect(webSessionCookiePolicy(environment, sessionExpiresAt)).toMatchObject(clearing);
+    },
+  );
 
   it("uses a secure host-only cookie at the root path in production", () => {
     expect(webSessionCookiePolicy("production", sessionExpiresAt)).toEqual({

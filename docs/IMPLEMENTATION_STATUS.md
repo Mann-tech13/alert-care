@@ -6,9 +6,9 @@
 **Product phase:** Phase 1 — MVP  
 **Current milestone:** Milestone 3 — Backend foundation and authentication
 
-**Last verified step:** 3.5.1 — Internal web and Android login and cookie policy
+**Last verified step:** 3.5.2 — Internal refresh rotation, replay detection, logout, and revocation
 
-**Next step pending developer instruction:** 3.5.2 — Session rotation and logout
+**Next step pending developer instruction:** 3.5.3 — Authentication guards and public transport
 
 **Last updated:** December 13, 2026
 
@@ -19,6 +19,10 @@ Step 3.4.3 verification supersedes the historical notes below. The developer app
 The approved `20261213120000_add_session_credentials` migration was applied to `carecircle_test` first, where all 65 PostgreSQL integration tests passed, then to `carecircle`. Both databases report nine applied migrations and 26 application tables. The existing development users, sessions, and device installation records were verified unchanged. Internal login admits verification once before starting the transaction that consumes the OTP, resolves the user, and issues the session. Credentials are released after commit. The internal cookie policy is implemented and the CSRF proposal is recorded in the architecture. Public routes, cookie transport, CSRF enforcement, rotation, and guards remain pending.
 
 Final Step 3.5.1 verification passed 153 unit, 39 E2E, and 71 PostgreSQL integration tests. Both builds, lint, formatting, Prisma validation and generation, both database migration histories, and live health, development Swagger, frontend proxy, and production route-absence checks passed. The production-only dependency audit still reports three high-severity package records.
+
+The approved `20261213140000_add_session_refresh_token_history` migration was applied to `carecircle_test` first. All 72 PostgreSQL integration tests passed before the same migration was applied to `carecircle`. Both databases report ten applied migrations with matching checksums and 27 application tables. Existing development user, session, and device rows were verified unchanged. Rotation, replay detection, logout, and revocation services remain pending.
+
+Step 3.5.2B implements internal Android refresh rotation and historical replay revocation. The login and refresh services share the refresh-digest lock and collision checks. Step 3.5.2C adds current-session logout, owned-session revocation, and the Express cookie-clearing policy. Final verification passed 170 unit, 39 E2E, and 95 PostgreSQL integration tests. Development and production smoke checks confirmed health, development Swagger, the frontend proxy, and public route isolation. Public routes, guards, and CSRF enforcement remain pending. The history migration was neither changed nor reapplied during final verification.
 
 # 1. Instructions for the AI Agent
 
@@ -311,7 +315,7 @@ The AuthModule is planned for Step 3.4.2 and should not be assumed to exist unti
 | 3.4.2            | OTP generation, persistence and rate limiting   | Implemented and verified on local PostgreSQL |
 | 3.4.3            | Atomic OTP verification                         | Implemented and verified on local PostgreSQL |
 | 3.5.1            | Session issuance                                | Implemented internally                       |
-| 3.5.2            | Refresh rotation and logout                     | Pending                                      |
+| 3.5.2            | Refresh rotation and logout                     | Implemented and verified internally          |
 | 3.5.3            | Authentication guards                           | Pending                                      |
 | Milestone 4      | Family management and consent services          | Pending                                      |
 | Milestone 5      | Medication and notification engine              | Pending                                      |
@@ -2135,14 +2139,7 @@ Do not assume JWT is the finalized authentication mechanism.
 
 ## Step 3.5.2 — Session rotation and logout
 
-Planned responsibilities:
-
-- Refresh credential rotation.
-- Replay detection.
-- Session revocation.
-- Logout.
-- Session listing.
-- Revocation of individual sessions.
+Internal Android refresh rotation and multi-generation replay detection are implemented, along with current-session logout, owned-session revocation, and cookie-clearing options. Session listing and the public authentication transport remain pending.
 
 ## Step 3.5.3 — Authentication guards
 

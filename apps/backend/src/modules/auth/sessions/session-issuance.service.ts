@@ -8,6 +8,7 @@ import { Prisma } from "../../../generated/prisma/client";
 import { OtpVerificationService } from "../otp/otp-verification.service";
 import { invalidOtpError } from "../otp/otp-verification.types";
 import type { LoginDto, SessionPlatform } from "./login.dto";
+import { assertUnusedRefreshDigest, lockRefreshDigests } from "./refresh-digest-store";
 import {
   ANDROID_ACCESS_TTL_SECONDS,
   ANDROID_SESSION_TTL_SECONDS,
@@ -125,13 +126,16 @@ export class SessionIssuanceService {
 
     const accessToken = generateSessionCredential("androidAccess");
     const refreshToken = generateSessionCredential("androidRefresh");
+    const refreshTokenDigest = digestSessionCredential("androidRefresh", refreshToken);
+    await lockRefreshDigests(transaction, refreshTokenDigest);
+    await assertUnusedRefreshDigest(transaction, refreshTokenDigest);
     const accessExpiresAt = new Date(issuedAt.getTime() + ANDROID_ACCESS_TTL_SECONDS * 1000);
     const { id: sessionId } = await transaction.session.create({
       data: {
         ...data,
         accessExpiresAt,
         tokenDigest: digestSessionCredential("androidAccess", accessToken),
-        refreshTokenDigest: digestSessionCredential("androidRefresh", refreshToken),
+        refreshTokenDigest,
       },
       select: { id: true },
     });

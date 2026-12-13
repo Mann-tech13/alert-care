@@ -237,7 +237,7 @@ npm run db:migrate:deploy --workspace=@carecircle/backend
 npm run db:migrate:status --workspace=@carecircle/backend
 ```
 
-Inspect the scratch database's tables, constraints, indexes, enum values, functions, and triggers against `carecircle`. Both should have 26 application tables plus Prisma's `_prisma_migrations` table after Step 3.4.3. Never remove the scratch database unless you created it during the current verification, have rechecked its exact name and identity, and confirmed no other process is using it. Never drop or reset `carecircle`, `carecircle_test`, or the Docker volume.
+Inspect the scratch database's tables, constraints, indexes, enum values, functions, and triggers against `carecircle`. Both should have 27 application tables plus Prisma's `_prisma_migrations` table after Step 3.5.2A. Never remove the scratch database unless you created it during the current verification, have rechecked its exact name and identity, and confirmed no other process is using it. Never drop or reset `carecircle`, `carecircle_test`, or the Docker volume.
 
 #### Isolated database integration tests
 

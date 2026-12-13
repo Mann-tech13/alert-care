@@ -33,7 +33,8 @@ function setup(commit = Promise.resolve()) {
     $queryRaw: jest
       .fn()
       .mockResolvedValueOnce([{ id: userId }])
-      .mockResolvedValueOnce([{ issuedAt }]),
+      .mockResolvedValueOnce([{ issuedAt }])
+      .mockResolvedValue([]),
     session: { create },
   };
   const admit = jest.fn().mockResolvedValue({ id: randomUUID() });

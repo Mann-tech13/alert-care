@@ -42,7 +42,9 @@ Step 3.4.3 adds `otp_verification_events`. Each admitted submission stores a UUI
 
 The Step 3.5.1 session migration adds nullable `refresh_token_digest` and `access_expires_at`. The existing unique `token_digest` holds the web session or Android access credential digest. The new unique index covers refresh digests. Web rows omit Android credentials and rotation metadata. Active Android rows require a distinct refresh digest and an access deadline no later than the absolute session deadline. Revoked legacy Android rows may omit both new fields and rotation metadata. Existing session IDs and composite device ownership references are preserved. Internal issuance consumes the OTP, resolves the verified user, and creates the session in one transaction. Future refresh rotation must preserve the original absolute session deadline.
 
-Step 3.5.2 must define replay detection across multiple retired refresh credentials. A single `prior_token_digest` only identifies the immediately previous credential. Evaluate retained digests tied to the session and an atomic rotation transaction under a consistent lock order. The history schema, retention, and replay response require separate review. Step 3.5.1 adds no replay history.
+Step 3.5.2A adds `session_refresh_token_history`. Its primary key is the lowercase SHA-256 digest of a retired Android refresh credential. A restrictive foreign key to `sessions(id, platform)` and an Android-only check prevent web history. The `(session_id, rotated_at)` index supports per-session history queries. The migration leaves the existing session and device records, `refresh_family_id`, and `prior_token_digest` intact.
+
+Android issuance and rotation coordinate cross-table uniqueness using transaction-scoped digest locks and check both current and historical storage. Each table has its own uniqueness constraint. Step 3.5.2B stores every retired refresh digest during rotation and retains it through the original absolute session deadline. Service-detected replay revokes the owning session and deactivates its installations atomically. Post-deadline cleanup remains a separate decision.
 
 ## Relationships and enums
 

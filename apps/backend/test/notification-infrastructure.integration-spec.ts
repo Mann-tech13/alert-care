@@ -5,6 +5,11 @@ import { parse as parseDotEnv } from "dotenv";
 import { Client } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { RequestContextStore } from "../src/common/context/request-context";
+import { StructuredLogger } from "../src/common/logging/structured-logger";
+import type { PrismaService } from "../src/database/prisma.service";
+import type { AuthenticatedSessionContext } from "../src/modules/auth/sessions/authenticated-session-context";
+import { SessionRevocationService } from "../src/modules/auth/sessions/session-revocation.service";
 import {
   AlertIntentStatus,
   AlertKind,
@@ -733,6 +738,41 @@ describe("alert, notification, job, audit, and idempotency schema integration", 
         attemptConnection.end().catch(() => undefined),
       ]);
     }
+  });
+
+  it("preserves notification attempt records when logout deactivates an installation", async () => {
+    const tenant = await createTenant();
+    await prisma.user.update({
+      where: { id: tenant.userId },
+      data: { emailVerifiedAt: new Date() },
+    });
+    const session = await createSession(tenant.userId);
+    const installation = await createDevice(tenant.userId, session.id);
+    const occurrence = await createOccurrence(tenant);
+    const alert = await createAlert(tenant, occurrence);
+    const attempt = await createAttempt(
+      tenant,
+      alert.id,
+      installation.id,
+      1,
+      NotificationAttemptStatus.CREATED,
+    );
+    const service = new SessionRevocationService(
+      prisma as unknown as PrismaService,
+      new StructuredLogger(),
+      new RequestContextStore(),
+    );
+    await service.logout({
+      userId: tenant.userId,
+      sessionId: session.id,
+      platform: "ANDROID",
+    } as AuthenticatedSessionContext);
+    expect(
+      await prisma.deviceInstallation.findUnique({ where: { id: installation.id } }),
+    ).toMatchObject({ status: "INACTIVE", sessionId: session.id, userId: tenant.userId });
+    expect(await prisma.notificationAttempt.findUnique({ where: { id: attempt.id } })).toEqual(
+      attempt,
+    );
   });
 
   it("preserves attempt recipient snapshots across device rebinds and validates attempt history", async () => {
