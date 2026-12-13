@@ -314,10 +314,21 @@ describe("Health endpoint (e2e)", () => {
     expect(response.body.paths).not.toHaveProperty("/api/docs-yaml");
   });
 
-  it("does not expose OTP request, verification, or session issuance routes", async () => {
-    await request(app.getHttpServer()).post("/api/v1/auth/otp/request").expect(404);
-    await request(app.getHttpServer()).post("/api/v1/auth/otp/verify").expect(404);
-    await request(app.getHttpServer()).post("/api/v1/auth/session/refresh").expect(404);
+  it.each([
+    ["post", "/auth/otp/request"],
+    ["post", "/auth/otp/verify"],
+    ["post", "/auth/login"],
+    ["post", "/auth/session"],
+    ["post", "/auth/session/issue"],
+    ["post", "/auth/session/refresh"],
+    ["post", "/auth/logout"],
+    ["get", "/me/sessions"],
+    ["delete", "/me/sessions/123e4567-e89b-42d3-a456-426614174000"],
+    ["get", "/me"],
+    ["patch", "/me"],
+  ] as const)("keeps %s %s unavailable", async (method, path) => {
+    const response = await request(app.getHttpServer())[method](`/api/v1${path}`).expect(404);
+    expect(response.headers).not.toHaveProperty("set-cookie");
   });
 
   it("does not register Swagger UI, JSON, or YAML routes in production", async () => {

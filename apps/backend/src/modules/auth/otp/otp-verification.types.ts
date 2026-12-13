@@ -3,13 +3,17 @@ import { API_ERROR_CODES } from "../../../common/errors/error-codes";
 
 export type OtpVerificationResult = { verified: true; userId: string } | { verified: false };
 
+export function invalidOtpError(): ApplicationError {
+  return new ApplicationError({
+    code: API_ERROR_CODES.UNAUTHENTICATED,
+    status: 401,
+    publicMessage: "Invalid or expired verification code.",
+  });
+}
+
 export function requireVerifiedUser(result: OtpVerificationResult): string {
   if (!result.verified) {
-    throw new ApplicationError({
-      code: API_ERROR_CODES.UNAUTHENTICATED,
-      status: 401,
-      publicMessage: "Invalid or expired verification code.",
-    });
+    throw invalidOtpError();
   }
   return result.userId;
 }

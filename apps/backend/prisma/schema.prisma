@@ -246,17 +246,19 @@ model OtpVerificationEvent {
 }
 
 model Session {
-  id               String    @id @default(uuid()) @db.Uuid
-  userId           String    @map("user_id") @db.Uuid
-  platform         String
-  tokenDigest      String    @unique(map: "sessions_token_digest_key") @map("token_digest")
-  refreshFamilyId  String?   @map("refresh_family_id") @db.Uuid
-  priorTokenDigest String?   @map("prior_token_digest")
-  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
-  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
-  lastSeenAt       DateTime  @map("last_seen_at") @db.Timestamptz(6)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  platform           String
+  tokenDigest        String    @unique(map: "sessions_token_digest_key") @map("token_digest")
+  refreshTokenDigest String?   @unique(map: "sessions_refresh_token_digest_key") @map("refresh_token_digest")
+  refreshFamilyId    String?   @map("refresh_family_id") @db.Uuid
+  priorTokenDigest   String?   @map("prior_token_digest")
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz(6)
+  accessExpiresAt    DateTime? @map("access_expires_at") @db.Timestamptz(6)
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastSeenAt         DateTime  @map("last_seen_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   deviceInstallations DeviceInstallation[] @relation("DeviceInstallationSession")

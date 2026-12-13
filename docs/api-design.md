@@ -103,6 +103,8 @@ Provider acceptance is not delivery confirmation. Definitive rejection/disabled 
 
 All authentication rejections map to `401 UNAUTHENTICATED` with the message `Invalid or expired verification code.` and empty details. Remaining attempts, challenge state, and account eligibility stay internal. Infrastructure failures use `503 TEMPORARILY_UNAVAILABLE`.
 
+For future web login, send the session credential exclusively through the host-only HttpOnly cookie. Successful JSON may contain safe user and session metadata. Future web OTP request and verification, authenticated mutations, logout, and revocation require the Origin and CSRF checks under review in the architecture. The cookie policy exists internally. Transport and CSRF middleware remain pending.
+
 ## Critical DTO examples
 
 POST /parents/:id/medications (Idempotency-Key required)

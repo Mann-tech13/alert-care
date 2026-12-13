@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse as parseDotEnv } from "dotenv";
@@ -169,11 +169,12 @@ describe("identity schema integration", () => {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 60_000);
     const revokedAt = new Date(now.getTime() - 1_000);
-    const tokenDigest = `keyed-digest-${randomUUID()}`;
+    const tokenDigest = randomBytes(32).toString("hex");
+    const refreshTokenDigest = randomBytes(32).toString("hex");
     const first = await prisma.session.create({
       data: {
         userId,
-        platform: "web",
+        platform: "WEB",
         tokenDigest,
         expiresAt,
         lastSeenAt: now,
@@ -185,8 +186,10 @@ describe("identity schema integration", () => {
     const second = await prisma.session.create({
       data: {
         userId,
-        platform: "android",
-        tokenDigest: `keyed-digest-${randomUUID()}`,
+        platform: "ANDROID",
+        tokenDigest: randomBytes(32).toString("hex"),
+        refreshTokenDigest,
+        accessExpiresAt: expiresAt,
         expiresAt,
         lastSeenAt: now,
       },
@@ -201,13 +204,101 @@ describe("identity schema integration", () => {
       prisma.session.create({
         data: {
           userId,
-          platform: "web",
+          platform: "WEB",
           tokenDigest,
           expiresAt,
           lastSeenAt: now,
         },
       }),
     ).rejects.toMatchObject({ code: "P2002" });
+    await expect(
+      prisma.session.create({
+        data: {
+          userId,
+          platform: "ANDROID",
+          tokenDigest: randomBytes(32).toString("hex"),
+          refreshTokenDigest,
+          accessExpiresAt: expiresAt,
+          expiresAt,
+          lastSeenAt: now,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    const anotherWeb = await prisma.session.create({
+      data: {
+        userId,
+        platform: "WEB",
+        tokenDigest: randomBytes(32).toString("hex"),
+        expiresAt,
+        lastSeenAt: now,
+      },
+    });
+    sessionIds.push(anotherWeb.id);
+    expect(anotherWeb.refreshTokenDigest).toBeNull();
+  });
+
+  it("rejects invalid platform and credential combinations in PostgreSQL", async () => {
+    const userId = await createUser();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 60_000);
+    const lateAccessExpiry = new Date(expiresAt.getTime() + 1);
+    const token = randomBytes(32).toString("hex");
+    const refresh = randomBytes(32).toString("hex");
+    const invalidRows = [
+      { platform: "web", token, refresh: null, access: null },
+      { platform: "WEB", token: "invalid", refresh: null, access: null },
+      { platform: "WEB", token, refresh, access: null },
+      { platform: "WEB", token, refresh: null, access: expiresAt },
+      { platform: "ANDROID", token, refresh: null, access: null },
+      { platform: "ANDROID", token, refresh: null, access: expiresAt },
+      { platform: "ANDROID", token, refresh, access: null },
+      { platform: "ANDROID", token, refresh: token, access: expiresAt },
+      { platform: "ANDROID", token, refresh: "invalid", access: expiresAt },
+      { platform: "ANDROID", token, refresh, access: lateAccessExpiry },
+    ];
+    for (const row of invalidRows) {
+      const id = randomUUID();
+      sessionIds.push(id);
+      const constraint =
+        row.token === "invalid"
+          ? "sessions_token_digest_format_check"
+          : "sessions_platform_credentials_check";
+      await expect(prisma.$executeRaw`
+        INSERT INTO "sessions"
+          ("id", "user_id", "platform", "token_digest", "refresh_token_digest", "access_expires_at", "expires_at", "last_seen_at")
+        VALUES (${id}::uuid, ${userId}::uuid, ${row.platform}, ${row.token}, ${row.refresh}, ${row.access}, ${expiresAt}, ${now})
+      `).rejects.toMatchObject({
+        code: "P2010",
+        meta: { driverAdapterError: { message: expect.stringContaining(constraint) } },
+      });
+    }
+  });
+
+  it("preserves revoked Android sessions without credentials and prevents reactivation", async () => {
+    const userId = await createUser();
+    const expiredAt = new Date("2020-01-01T00:00:00Z");
+    const session = await prisma.session.create({
+      data: {
+        userId,
+        platform: "ANDROID",
+        tokenDigest: randomBytes(32).toString("hex"),
+        expiresAt: expiredAt,
+        revokedAt: expiredAt,
+        lastSeenAt: expiredAt,
+      },
+    });
+    sessionIds.push(session.id);
+    await expect(prisma.$executeRaw`
+      UPDATE "sessions" SET "revoked_at" = NULL WHERE "id" = ${session.id}::uuid
+    `).rejects.toMatchObject({
+      code: "P2010",
+      meta: {
+        driverAdapterError: {
+          message: expect.stringContaining("sessions_platform_credentials_check"),
+        },
+      },
+    });
+    expect(await prisma.session.findUnique({ where: { id: session.id } })).toEqual(session);
   });
 
   it("rejects sessions that reference a nonexistent user", async () => {
@@ -215,8 +306,8 @@ describe("identity schema integration", () => {
       prisma.session.create({
         data: {
           userId: randomUUID(),
-          platform: "web",
-          tokenDigest: `keyed-digest-${randomUUID()}`,
+          platform: "WEB",
+          tokenDigest: randomBytes(32).toString("hex"),
           expiresAt: new Date(Date.now() + 60_000),
           lastSeenAt: new Date(),
         },

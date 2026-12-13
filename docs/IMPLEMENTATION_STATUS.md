@@ -6,15 +6,19 @@
 **Product phase:** Phase 1 — MVP  
 **Current milestone:** Milestone 3 — Backend foundation and authentication
 
-**Last verified step:** 3.4.3 — Atomic OTP verification and verified user resolution
+**Last verified step:** 3.5.1 — Internal web and Android login and cookie policy
 
-**Next step pending developer instruction:** 3.5.1 — Session issuance
+**Next step pending developer instruction:** 3.5.2 — Session rotation and logout
 
 **Last updated:** December 13, 2026
 
 Step 3.4.3 verification supersedes the historical notes below. The developer approved `20261213100000_add_otp_verification_events`. All 63 PostgreSQL integration tests passed on `carecircle_test` before the same migration was deployed to `carecircle`. Both local databases report eight applied migrations with matching checksums and 26 application tables. The backend also passed 126 unit tests and 29 E2E tests. OTP request and verification handling remain internal. Public authentication routes and session issuance await Step 3.5.1.
 
 ---
+
+The approved `20261213120000_add_session_credentials` migration was applied to `carecircle_test` first, where all 65 PostgreSQL integration tests passed, then to `carecircle`. Both databases report nine applied migrations and 26 application tables. The existing development users, sessions, and device installation records were verified unchanged. Internal login admits verification once before starting the transaction that consumes the OTP, resolves the user, and issues the session. Credentials are released after commit. The internal cookie policy is implemented and the CSRF proposal is recorded in the architecture. Public routes, cookie transport, CSRF enforcement, rotation, and guards remain pending.
+
+Final Step 3.5.1 verification passed 153 unit, 39 E2E, and 71 PostgreSQL integration tests. Both builds, lint, formatting, Prisma validation and generation, both database migration histories, and live health, development Swagger, frontend proxy, and production route-absence checks passed. The production-only dependency audit still reports three high-severity package records.
 
 # 1. Instructions for the AI Agent
 
@@ -306,7 +310,7 @@ The AuthModule is planned for Step 3.4.2 and should not be assumed to exist unti
 | 3.4.1            | Email infrastructure and Resend                 | Completed                                    |
 | 3.4.2            | OTP generation, persistence and rate limiting   | Implemented and verified on local PostgreSQL |
 | 3.4.3            | Atomic OTP verification                         | Implemented and verified on local PostgreSQL |
-| 3.5.1            | Session issuance                                | Pending                                      |
+| 3.5.1            | Session issuance                                | Implemented internally                       |
 | 3.5.2            | Refresh rotation and logout                     | Pending                                      |
 | 3.5.3            | Authentication guards                           | Pending                                      |
 | Milestone 4      | Family management and consent services          | Pending                                      |

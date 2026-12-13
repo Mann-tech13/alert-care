@@ -329,6 +329,8 @@ Synchronous email delivery retains failure windows. A crash after challenge comm
 
 Challenge rows must remain for the full rolling-hour window. A 24-hour bounded retention period for expired/terminal challenge rows is proposed, not approved; no cleanup job exists. Privacy retention and cleanup coordination remain open. Repeated rejected requests do not create database rows; infrastructure-level abuse controls for those requests remain a separate deployment concern.
 
+The internal web cookie policy uses `__Host-carecircle_session` on production HTTPS and `carecircle_session_dev` on local HTTP. It uses the database session's absolute deadline, HttpOnly, SameSite=Lax, and path `/`, with no Domain attribute. Production always sets Secure. Public cookie transport and CSRF enforcement remain pending. The proposed browser Origin checks and session-bound CSRF proof are documented in the [architecture](docs/system-architecture.md#web-cookie-policy-and-proposed-csrf-design).
+
 ### Swagger and OpenAPI
 
 In development and test, the interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. Both routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. Documentation routes, including alternate YAML output, are not registered in production. The UI and JSON are generated from Nest route and Swagger decorators; only implemented routes (currently health and readiness) appear. This does not implement any authentication or domain API.

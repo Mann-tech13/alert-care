@@ -14,6 +14,8 @@ import { OtpVerificationService } from "../src/modules/auth/otp/otp-verification
 import { requireVerifiedUser } from "../src/modules/auth/otp/otp-verification.types";
 import { OtpService } from "../src/modules/auth/otp/otp.service";
 import { OtpDeliveryUnavailableError } from "../src/modules/auth/otp/otp.types";
+import { digestSessionCredential } from "../src/modules/auth/sessions/session-credentials";
+import { SessionIssuanceService } from "../src/modules/auth/sessions/session-issuance.service";
 import { EmailService } from "../src/modules/email/email.service";
 import type { EmailDeliveryResult } from "../src/modules/email/email.types";
 import { assertIsolatedTestDatabase } from "./helpers/isolated-test-database";
@@ -55,6 +57,7 @@ describe("atomic OTP verification", () => {
 
   afterEach(async () => {
     await first.authChallenge.deleteMany({ where: { id: { in: ids } } });
+    await first.session.deleteMany({ where: { user: { email } } });
     await first.user.deleteMany({ where: { email } });
     await first.otpVerificationEvent.deleteMany({ where: { clientIpDigest: digest } });
   });
@@ -100,6 +103,163 @@ describe("atomic OTP verification", () => {
     );
     return client.$transaction((tx) => service.verifyInTransaction(tx, admitted));
   }
+
+  it("issues one session per OTP under concurrent login and preserves independent sessions", async () => {
+    const webIssuer = new SessionIssuanceService(first, services[0], logger, context);
+    const androidIssuer = new SessionIssuanceService(second, services[1], logger, context);
+    const webChallenge = await challenge();
+    const input = { email, challengeId: webChallenge.id, code };
+    const outcomes = await Promise.allSettled([
+      webIssuer.issueFromOtp({ ...input, platform: "WEB" }, ip),
+      androidIssuer.issueFromOtp({ ...input, platform: "WEB" }, ip),
+    ]);
+    const issued = outcomes.flatMap((outcome) =>
+      outcome.status === "fulfilled" ? [outcome.value] : [],
+    );
+    expect(issued).toHaveLength(1);
+    const web = issued[0];
+    if (web.platform !== "WEB") throw new Error("Expected web issuance");
+    const webRow = await first.session.findUniqueOrThrow({ where: { id: web.sessionId } });
+    expect(webRow).toMatchObject({
+      tokenDigest: digestSessionCredential("webSession", web.sessionToken),
+      refreshTokenDigest: null,
+      accessExpiresAt: null,
+      revokedAt: null,
+    });
+    expect(webRow.expiresAt.getTime() - webRow.createdAt.getTime()).toBe(2_592_000_000);
+
+    const androidChallenge = await challenge();
+    const android = await androidIssuer.issueFromOtp(
+      { email, challengeId: androidChallenge.id, code, platform: "ANDROID" },
+      ip,
+    );
+    if (android.platform !== "ANDROID") throw new Error("Expected Android issuance");
+    expect(android.user.id).toBe(web.user.id);
+    expect(android.sessionId).not.toBe(web.sessionId);
+    const androidRow = await first.session.findUniqueOrThrow({ where: { id: android.sessionId } });
+    expect(androidRow).toMatchObject({
+      tokenDigest: digestSessionCredential("androidAccess", android.accessToken),
+      refreshTokenDigest: digestSessionCredential("androidRefresh", android.refreshToken),
+      accessExpiresAt: android.accessExpiresAt,
+      expiresAt: android.expiresAt,
+      revokedAt: null,
+    });
+    expect(android.accessExpiresAt.getTime() - androidRow.createdAt.getTime()).toBe(900_000);
+    expect(android.expiresAt.getTime() - androidRow.createdAt.getTime()).toBe(2_592_000_000);
+    expect(await first.session.findUnique({ where: { id: web.sessionId } })).toEqual(webRow);
+    const originalUser = await first.user.findUniqueOrThrow({ where: { id: web.user.id } });
+    const extraWeb = await challenge();
+    const extraAndroid = await challenge();
+    const additional = await Promise.all([
+      webIssuer.issueFromOtp({ email, challengeId: extraWeb.id, code, platform: "WEB" }, ip),
+      androidIssuer.issueFromOtp(
+        { email, challengeId: extraAndroid.id, code, platform: "ANDROID" },
+        ip,
+      ),
+    ]);
+    expect(additional.map((result) => result.user)).toEqual([web.user, web.user]);
+    const sessions = await first.session.findMany({ where: { userId: web.user.id } });
+    expect(sessions).toHaveLength(4);
+    expect(sessions.filter((row) => row.platform === "WEB")).toHaveLength(2);
+    expect(sessions.filter((row) => row.platform === "ANDROID")).toHaveLength(2);
+    expect(new Set(sessions.map((row) => row.tokenDigest)).size).toBe(4);
+    expect(sessions.every((row) => row.revokedAt === null)).toBe(true);
+    expect(await first.user.findUnique({ where: { id: web.user.id } })).toEqual(originalUser);
+    expect(await first.otpVerificationEvent.count({ where: { clientIpDigest: digest } })).toBe(5);
+  });
+
+  it.each([false, true])(
+    "rolls back the login when session insertion fails (existing user: %s)",
+    async (existing) => {
+      const user = existing ? await first.user.create({ data: { email } }) : null;
+      const row = await challenge();
+      const failing = first.$extends({
+        query: {
+          session: {
+            create({ args, query }) {
+              // Force the database digest check to reject the insert inside the login transaction.
+              return query({ ...args, data: { ...args.data, tokenDigest: "invalid" } });
+            },
+          },
+        },
+      });
+      const issuer = new SessionIssuanceService(
+        failing as unknown as PrismaService,
+        services[0],
+        logger,
+        context,
+      );
+      await expect(
+        issuer.issueFromOtp({ email, challengeId: row.id, code, platform: "WEB" }, ip),
+      ).rejects.toMatchObject({ code: "TEMPORARILY_UNAVAILABLE" });
+      expect(await first.authChallenge.findUnique({ where: { id: row.id } })).toEqual(row);
+      expect(await first.user.findUnique({ where: { email } })).toEqual(user);
+      expect(await first.session.count({ where: { user: { email } } })).toBe(0);
+      expect(await first.otpVerificationEvent.count({ where: { clientIpDigest: digest } })).toBe(1);
+      const retry = new SessionIssuanceService(first, services[0], logger, context);
+      await expect(
+        retry.issueFromOtp({ email, challengeId: row.id, code, platform: "WEB" }, ip),
+      ).resolves.toMatchObject({ platform: "WEB" });
+      expect(await first.user.findUnique({ where: { email } })).toMatchObject({
+        ...(user && { id: user.id }),
+        emailVerifiedAt: expect.any(Date),
+      });
+    },
+  );
+
+  it("commits the fifth incorrect attempt and rejects terminal or unknown OTPs without creating sessions", async () => {
+    const issuer = new SessionIssuanceService(first, services[0], logger, context);
+    const attempt = async (challengeId: string, submittedCode = code) => {
+      await expect(
+        issuer.issueFromOtp({ email, challengeId, code: submittedCode, platform: "WEB" }, ip),
+      ).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+    };
+    const wrong = await challenge({ attemptCount: 4 });
+    await attempt(wrong.id, "999999");
+    expect(await first.authChallenge.findUnique({ where: { id: wrong.id } })).toMatchObject({
+      attemptCount: 5,
+      invalidatedAt: expect.any(Date),
+      consumedAt: null,
+    });
+    const consumed = await challenge({ consumedAt: new Date(0) });
+    const expired = await challenge({ expiresAt: new Date(0) });
+    for (const id of [wrong.id, consumed.id, expired.id, randomUUID()]) await attempt(id);
+    expect(await first.user.findUnique({ where: { email } })).toBeNull();
+    expect(await first.session.count({ where: { user: { email } } })).toBe(0);
+    expect(await first.otpVerificationEvent.count({ where: { clientIpDigest: digest } })).toBe(5);
+  });
+
+  it("commits disabled-account invalidation without creating a session", async () => {
+    const user = await first.user.create({ data: { email, status: "DISABLED" } });
+    const row = await challenge();
+    const issuer = new SessionIssuanceService(first, services[0], logger, context);
+    await expect(
+      issuer.issueFromOtp({ email, challengeId: row.id, code, platform: "ANDROID" }, ip),
+    ).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+    expect(await first.user.findUnique({ where: { email } })).toEqual(user);
+    expect(await first.authChallenge.findUnique({ where: { id: row.id } })).toMatchObject({
+      invalidatedAt: expect.any(Date),
+      consumedAt: null,
+    });
+    expect(await first.session.count({ where: { userId: user.id } })).toBe(0);
+    expect(await first.otpVerificationEvent.count({ where: { clientIpDigest: digest } })).toBe(1);
+  });
+
+  it("leaves a valid challenge unused when verification admission is throttled", async () => {
+    const row = await challenge();
+    const issuer = new SessionIssuanceService(first, services[0], logger, context);
+    await first.$executeRaw`
+      INSERT INTO "otp_verification_events" ("id", "client_ip_digest", "admitted_at")
+      SELECT gen_random_uuid(), ${digest}, date_trunc('milliseconds', clock_timestamp()) - interval '1 second'
+      FROM generate_series(1, 30)
+    `;
+    await expect(
+      issuer.issueFromOtp({ email, challengeId: row.id, code, platform: "WEB" }, ip),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED", retryAfterSeconds: expect.any(Number) });
+    expect(await first.authChallenge.findUnique({ where: { id: row.id } })).toEqual(row);
+    expect(await first.session.count({ where: { user: { email } } })).toBe(0);
+    expect(await first.otpVerificationEvent.count({ where: { clientIpDigest: digest } })).toBe(30);
+  });
 
   it("registers a normalized, verified user and consumes once without creating a session", async () => {
     const row = await challenge();
@@ -227,9 +387,14 @@ describe("atomic OTP verification", () => {
   it("resolves one user when distinct eligible challenges reach registration concurrently", async () => {
     const initial = await challenge();
     const other = await challenge();
-    const [a, b] = await Promise.all([verify(initial.id), verify(other.id, code, 1)]);
-    expect(a).toEqual(b);
-    expect(a).toMatchObject({ verified: true });
+    const web = new SessionIssuanceService(first, services[0], logger, context);
+    const android = new SessionIssuanceService(second, services[1], logger, context);
+    const [a, b] = await Promise.all([
+      web.issueFromOtp({ email, challengeId: initial.id, code, platform: "WEB" }, ip),
+      android.issueFromOtp({ email, challengeId: other.id, code, platform: "ANDROID" }, ip),
+    ]);
+    expect(a.user).toEqual(b.user);
+    expect(a.sessionId).not.toBe(b.sessionId);
     expect(await first.user.count({ where: { email } })).toBe(1);
   });
 
@@ -243,12 +408,14 @@ describe("atomic OTP verification", () => {
       notifyOld = resolve;
     });
     const requestConfig = new ConfigService({ authOtpHmacKey: otpKey, emailProvider: "resend" });
+    let oldCode = "";
     const oldService = new OtpService(
       first,
       new EmailService(
         {
           providerName: "mock",
-          send() {
+          send(message) {
+            oldCode = message.text.match(/\b[0-9]{6}\b/)?.[0] ?? "";
             notifyOld();
             return oldDelivery;
           },
@@ -291,20 +458,35 @@ describe("atomic OTP verification", () => {
       const older = await first.authChallenge.findFirstOrThrow({ where: { email } });
       ids.push(older.id);
       await first.$executeRaw`UPDATE "auth_challenges" SET "created_at" = clock_timestamp() - interval '61 seconds' WHERE "id" = ${older.id}::uuid`;
-      const [oldVerification, replacement] = await Promise.all([
-        verify(older.id, "123456"),
+      const issuer = new SessionIssuanceService(first, services[0], logger, context);
+      const rejectedLogin = expect(
+        issuer.issueFromOtp(
+          {
+            email,
+            challengeId: older.id,
+            code: oldCode === "123456" ? "654321" : "123456",
+            platform: "WEB",
+          },
+          ip,
+        ),
+      ).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+      const [, replacement] = await Promise.all([
+        rejectedLogin,
         replacementService.requestOtp({ email, clientIp: ip }),
       ]);
       ids.push(replacement.challengeId);
-      expect(oldVerification).toEqual({ verified: false });
       expect(await first.authChallenge.findUnique({ where: { id: older.id } })).toMatchObject({
         invalidatedAt: expect.any(Date),
       });
       settleOld({ outcome: "rejected", reason: "provider_rejected" });
       expect(await oldRequest).toBeInstanceOf(OtpDeliveryUnavailableError);
-      expect(await verify(replacement.challengeId, replacementCode)).toMatchObject({
-        verified: true,
-      });
+      await expect(
+        issuer.issueFromOtp(
+          { email, challengeId: replacement.challengeId, code: replacementCode, platform: "WEB" },
+          ip,
+        ),
+      ).resolves.toMatchObject({ platform: "WEB" });
+      expect(await first.session.count({ where: { user: { email } } })).toBe(1);
     } finally {
       settleOld({ outcome: "rejected", reason: "provider_rejected" });
       await oldRequest;
