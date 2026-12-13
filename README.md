@@ -237,7 +237,7 @@ npm run db:migrate:deploy --workspace=@carecircle/backend
 npm run db:migrate:status --workspace=@carecircle/backend
 ```
 
-Inspect the scratch database's tables, constraints, indexes, enum values, functions, and triggers against `carecircle`. Both should have 27 application tables plus Prisma's `_prisma_migrations` table after Step 3.5.2A. Never remove the scratch database unless you created it during the current verification, have rechecked its exact name and identity, and confirmed no other process is using it. Never drop or reset `carecircle`, `carecircle_test`, or the Docker volume.
+Inspect the scratch database's tables, constraints, indexes, enum values, functions, and triggers against `carecircle`. Both should have 28 application tables plus Prisma's `_prisma_migrations` table after Step 3.5.3. Never remove the scratch database unless you created it during the current verification, have rechecked its exact name and identity, and confirmed no other process is using it. Never drop or reset `carecircle`, `carecircle_test`, or the Docker volume.
 
 #### Isolated database integration tests
 
@@ -321,19 +321,73 @@ The internal `AuthModule` supports OTP requests and transaction-aware verificati
 
 The approved limits are five admitted requests per normalized email per rolling hour, twenty per canonical client IP per rolling hour, and a 60-second email cooldown. PostgreSQL challenge rows are the admitted-request ledger; consumed, invalidated, expired, and delivery-failed challenges continue to count inside the rolling window. Rejected/throttled attempts create no row. Email and IP identifiers use separate HMAC domains derived from the OTP key. A transaction at `READ COMMITTED` acquires namespaced transaction-scoped advisory locks in deterministic sorted order, evaluates all limits using PostgreSQL `clock_timestamp()`, invalidates prior eligible challenges, and inserts the replacement. Lock and transaction waits are bounded. The one-hour lower boundary is exclusive: an event exactly one hour old no longer counts; the cooldown permits a request exactly 60 seconds after the last admitted request when other limits allow it.
 
-The internal rate-limit error carries a positive, rounded-up retry duration. A future endpoint must map it to HTTP 429, the account-independent `RATE_LIMITED` error contract, and an integer `Retry-After` header. The current global exception filter does not set that header, and no OTP endpoint exists yet. The future response contract is `202` with `challengeId`, a generic message, and `retryAfterSeconds`; this module does not expose provider details or return the OTP. Rejected/disabled delivery invalidates only the exact challenge; ambiguous delivery preserves it without automatic retry. If exact invalidation after a definitive rejection fails, the service returns an unavailable error and logs only an allowlisted category/type.
+The OTP request endpoint returns a generic 202 with challengeId and retryAfterSeconds for accepted, ambiguous, and definitively rejected delivery. Infrastructure and finalization failures return sanitized 503. Throttling returns HTTP 429 with an integer Retry-After.
 
-Verification admits at most 30 structurally valid submissions per canonical IP in a rolling 15-minute window. Admission commits independently. The caller then provides a `READ COMMITTED` transaction for verification and user resolution. Map typed rejections to errors after commit so failed-attempt accounting persists. Only a future Step 3.5.1 login transaction will call verification during a public login and create the session alongside successful consumption. The OTP request, verification, and session issuance routes remain unavailable.
+Verification admits at most 30 structurally valid submissions per canonical IP in a rolling 15-minute window. Admission commits independently. A READ COMMITTED transaction resolves the verified user, consumes the OTP, and issues the session. Typed authentication rejections return after commit so failed-attempt accounting persists.
 
 Synchronous email delivery retains failure windows. A crash after challenge commit can leave an unsent challenge valid for up to five minutes. Provider acceptance followed by timeout is ambiguous. A failed rejection invalidation can leave the challenge usable until expiry. An older delivery callback can only target its own challenge. See the [architecture](docs/system-architecture.md#identity-and-authorization) for verification locks, transaction boundaries, and retention constraints.
 
 Challenge rows must remain for the full rolling-hour window. A 24-hour bounded retention period for expired/terminal challenge rows is proposed, not approved; no cleanup job exists. Privacy retention and cleanup coordination remain open. Repeated rejected requests do not create database rows; infrastructure-level abuse controls for those requests remain a separate deployment concern.
 
-The internal web cookie policy uses `__Host-carecircle_session` on production HTTPS and `carecircle_session_dev` on local HTTP. It uses the database session's absolute deadline, HttpOnly, SameSite=Lax, and path `/`, with no Domain attribute. Production always sets Secure. Public cookie transport and CSRF enforcement remain pending. The proposed browser Origin checks and session-bound CSRF proof are documented in the [architecture](docs/system-architecture.md#web-cookie-policy-and-proposed-csrf-design).
+The internal web cookie policy uses `__Host-carecircle_session` on production HTTPS and `carecircle_session_dev` on local HTTP. It uses the database session's absolute deadline, HttpOnly, SameSite=Lax, and path `/`, with no Domain attribute. Production always sets Secure. Browser Origin checks and CSRF proofs are enforced as described in the [architecture](docs/system-architecture.md#web-cookie-policy-and-csrf).
+
+### Testing authentication locally
+
+Configure the existing OTP and Resend settings and set a separate `AUTH_CSRF_HMAC_KEY` using the same secure key-generation command as the OTP key. Leave `TRUSTED_PROXY_IPS` empty unless traffic passes through explicitly trusted proxies that overwrite forwarding headers. Production requires HTTPS and an exact same-origin browser allowlist entry. Automated tests use mock email and the isolated PostgreSQL database.
+
+For web testing, open the local Vite app and run these requests in its browser console. The browser keeps the HttpOnly session cookie, and the code keeps the CSRF proof in memory.
+
+```js
+const call = (path, options = {}) =>
+  fetch("/api/v1" + path, { credentials: "same-origin", ...options });
+const bootstrap = async (mode) =>
+  (await (await call("/auth/csrf", { headers: { "X-CSRF-Bootstrap": mode } })).json()).data.proof;
+const otpProof = await bootstrap("preauth");
+const email = prompt("Email address");
+const otpHeaders = { "Content-Type": "application/json", "X-CSRF-Proof": otpProof };
+const receipt = await (
+  await call("/auth/otp/request", {
+    method: "POST",
+    headers: otpHeaders,
+    body: JSON.stringify({ email }),
+  })
+).json();
+await call("/auth/otp/verify", {
+  method: "POST",
+  headers: otpHeaders,
+  body: JSON.stringify({
+    email,
+    challengeId: receipt.data.challengeId,
+    code: prompt("OTP"),
+    platform: "WEB",
+  }),
+});
+const proof = await bootstrap("session");
+await call("/me", {
+  method: "PATCH",
+  headers: { "Content-Type": "application/json", "X-CSRF-Proof": proof },
+  body: JSON.stringify({ displayName: "Example Name" }),
+});
+await call("/auth/sessions");
+await call("/auth/logout", { method: "POST", headers: { "X-CSRF-Proof": proof } });
+```
+
+For Android testing, use a native HTTP client or a Node.js REPL. Send `X-CareCircle-Transport: android` without browser headers or cookies. Request OTP with `POST /auth/otp/request` and JSON `{"email":"person@example.com"}`. Submit `POST /auth/otp/verify` with `email`, `challengeId`, the six-digit `code` as a string, and `platform: "ANDROID"`. Keep the response credentials private. Send `Authorization: Bearer <accessToken>` on `GET /me`, `GET /auth/sessions`, and `POST /auth/logout`. Send `POST /auth/refresh` with JSON `{"refreshToken":"<refreshToken>"}` and no Authorization header. For example, in a Node.js REPL after assigning the current refresh credential to `refreshToken` in memory:
+
+```js
+const refreshed = await fetch("http://localhost:3000/api/v1/auth/refresh", {
+  method: "POST",
+  headers: { "X-CareCircle-Transport": "android", "Content-Type": "application/json" },
+  body: JSON.stringify({ refreshToken }),
+});
+const credentials = (await refreshed.json()).data; // Keep these in memory.
+```
+
+Serialize Android refresh calls. If a refresh response is lost after commit, sign in again instead of retrying the old credential. Verified local behavior does not replace deployment checks for trusted ingress, HTTPS, production email, signing-key rotation, authentication metadata cleanup, or dependency remediation.
 
 ### Swagger and OpenAPI
 
-In development and test, the interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. Both routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. Documentation routes, including alternate YAML output, are not registered in production. The UI and JSON are generated from Nest route and Swagger decorators; only implemented routes (currently health and readiness) appear. This does not implement any authentication or domain API.
+In development and test, the interactive Swagger UI is available at `/api/docs`, with the machine-readable OpenAPI JSON at `/api/docs-json`. Both routes are outside the `/api/v1` global prefix; documented API operation paths include `/api/v1` exactly once. The OpenAPI document uses `/` as a relative server URL, so it follows the current host without embedding a deployment hostname. Documentation routes, including alternate YAML output, are not registered in production. The UI and JSON are generated from Nest route and Swagger decorators; implemented health, authentication, and profile routes appear.
 
 Use the response-envelope opt-out for endpoints that intentionally return a non-API body, such as health checks, redirects, or file/stream responses:
 

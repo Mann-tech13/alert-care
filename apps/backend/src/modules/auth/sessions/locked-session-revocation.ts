@@ -11,7 +11,20 @@ export async function revokeLockedSession(
     data: { revokedAt, updatedAt: revokedAt },
   });
   await transaction.deviceInstallation.updateMany({
-    where: { sessionId: session.id, userId: session.userId, status: "ACTIVE" },
-    data: { status: "INACTIVE", updatedAt: revokedAt },
+    where: {
+      sessionId: session.id,
+      userId: session.userId,
+      OR: [
+        { status: "ACTIVE" },
+        { fcmTokenCiphertext: { not: null } },
+        { fcmTokenHmac: { not: null } },
+      ],
+    },
+    data: {
+      status: "INACTIVE",
+      fcmTokenCiphertext: null,
+      fcmTokenHmac: null,
+      updatedAt: revokedAt,
+    },
   });
 }

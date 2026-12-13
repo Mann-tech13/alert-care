@@ -1,6 +1,7 @@
 import { environmentSchema } from "./environment.schema";
 
 const syntheticOtpKey = Buffer.alloc(32, 0x5a).toString("base64url");
+const syntheticCsrfKey = Buffer.alloc(32, 0x24).toString("base64url");
 
 function parse(input: Record<string, unknown>) {
   return environmentSchema.safeParse(input);
@@ -77,6 +78,7 @@ describe("environmentSchema", () => {
       RESEND_API_KEY: "re_test_placeholder",
       EMAIL_FROM_ADDRESS: "no-reply@example.com",
       AUTH_OTP_HMAC_KEY: syntheticOtpKey,
+      AUTH_CSRF_HMAC_KEY: syntheticCsrfKey,
     };
 
     expect(parse(production).success).toBe(true);
@@ -115,6 +117,7 @@ describe("environmentSchema", () => {
       CORS_ORIGINS: "https://app.example.com",
       RESEND_API_KEY: "re_test_placeholder",
       EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      AUTH_CSRF_HMAC_KEY: syntheticCsrfKey,
     };
 
     expect(parse(production).success).toBe(false);
@@ -206,6 +209,7 @@ describe("environmentSchema", () => {
       RESEND_API_KEY: "re_test_placeholder",
       EMAIL_FROM_ADDRESS: "no-reply@example.com",
       AUTH_OTP_HMAC_KEY: syntheticOtpKey,
+      AUTH_CSRF_HMAC_KEY: syntheticCsrfKey,
     });
 
     expect(result.success).toBe(true);
@@ -224,5 +228,28 @@ describe("environmentSchema", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("requires a distinct CSRF key in production and validates trusted proxy addresses", () => {
+    const input = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://carecircle:placeholder@localhost/carecircle",
+      CORS_ORIGINS: "https://app.example.com",
+      RESEND_API_KEY: "re_test_placeholder",
+      EMAIL_FROM_ADDRESS: "no-reply@example.com",
+      AUTH_OTP_HMAC_KEY: syntheticOtpKey,
+    };
+    expect(parse(input).success).toBe(false);
+    expect(parse({ ...input, AUTH_CSRF_HMAC_KEY: syntheticOtpKey }).success).toBe(false);
+    const valid = parse({
+      ...input,
+      AUTH_CSRF_HMAC_KEY: syntheticCsrfKey,
+      TRUSTED_PROXY_IPS: "127.0.0.1,::1",
+    });
+    expect(valid.success && valid.data.trustedProxyIps).toEqual(["127.0.0.1", "::1"]);
+    expect(
+      parse({ ...input, AUTH_CSRF_HMAC_KEY: syntheticCsrfKey, TRUSTED_PROXY_IPS: "0.0.0.0/0" })
+        .success,
+    ).toBe(false);
   });
 });

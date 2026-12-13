@@ -33,6 +33,7 @@ import { setupSwaggerDocumentation } from "../src/common/swagger/swagger.config"
 import { PaginatedResult, ApiResponseEnvelope } from "../src/common/types/api-response.types";
 import { PrismaService } from "../src/database/prisma.service";
 import { SkipResponseEnvelope } from "../src/common/decorators/skip-response-envelope.decorator";
+import { AuthAccess } from "../src/modules/auth/authentication.guard";
 
 class ValidationEntryDto {
   @IsString()
@@ -53,6 +54,7 @@ class ValidationDto {
 }
 
 @Controller("response-tests")
+@AuthAccess("public")
 class ResponseTestController {
   constructor(private readonly requestContext: RequestContextStore) {}
 
@@ -315,20 +317,22 @@ describe("Health endpoint (e2e)", () => {
   });
 
   it.each([
-    ["post", "/auth/otp/request"],
-    ["post", "/auth/otp/verify"],
     ["post", "/auth/login"],
     ["post", "/auth/session"],
     ["post", "/auth/session/issue"],
     ["post", "/auth/session/refresh"],
-    ["post", "/auth/logout"],
     ["get", "/me/sessions"],
     ["delete", "/me/sessions/123e4567-e89b-42d3-a456-426614174000"],
-    ["get", "/me"],
-    ["patch", "/me"],
   ] as const)("keeps %s %s unavailable", async (method, path) => {
     const response = await request(app.getHttpServer())[method](`/api/v1${path}`).expect(404);
     expect(response.headers).not.toHaveProperty("set-cookie");
+  });
+
+  it("requires authentication on protected account endpoints", async () => {
+    for (const path of ["/api/v1/me", "/api/v1/auth/sessions"]) {
+      const result = await request(app.getHttpServer()).get(path).expect(401);
+      expect(result.headers["cache-control"]).toBe("no-store");
+    }
   });
 
   it("does not register Swagger UI, JSON, or YAML routes in production", async () => {

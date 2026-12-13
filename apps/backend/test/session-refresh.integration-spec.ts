@@ -350,6 +350,13 @@ it("rolls back session and history mutations when rotation fails after updating 
 
 it("rolls back revocation and device status when replay deactivation fails", async () => {
   const original = await fixture((await user()).id);
+  const deviceBefore = await first.deviceInstallation.update({
+    where: { id: original.device.id },
+    data: {
+      fcmTokenHmac: Uint8Array.from(randomBytes(32)),
+      fcmTokenCiphertext: Uint8Array.from([1, 2, 3]),
+    },
+  });
   await refresher().refresh({ refreshToken: original.refreshToken });
   const rotated = await first.session.findUnique({ where: { id: original.session.id } });
   const failing = first.$extends({
@@ -367,11 +374,17 @@ it("rolls back revocation and device status when replay deactivation fails", asy
   ).rejects.toMatchObject({ code: "TEMPORARILY_UNAVAILABLE" });
   expect(await first.session.findUnique({ where: { id: original.session.id } })).toEqual(rotated);
   expect(await first.deviceInstallation.findUnique({ where: { id: original.device.id } })).toEqual(
-    original.device,
+    deviceBefore,
   );
   expect(
     await first.sessionRefreshTokenHistory.count({ where: { sessionId: original.session.id } }),
   ).toBe(1);
+  await expect(refresher().refresh({ refreshToken: original.refreshToken })).rejects.toMatchObject({
+    code: "UNAUTHENTICATED",
+  });
+  expect(
+    await first.deviceInstallation.findUnique({ where: { id: original.device.id } }),
+  ).toMatchObject({ status: "INACTIVE", fcmTokenHmac: null, fcmTokenCiphertext: null });
 });
 
 it("fails closed on ambiguous ownership without revoking either session", async () => {
@@ -413,7 +426,7 @@ it("logs out only the authenticated web session", async () => {
   await expect(revoker().logout(actor(current))).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
 });
 
-it("logs out Android, preserves refresh history and retains installations and their token fields", async () => {
+it("logs out Android, preserves refresh history and installations, and clears notification credentials", async () => {
   const account = await user();
   const current = await fixture(account.id);
   const unrelated = await fixture(account.id);
@@ -436,8 +449,8 @@ it("logs out Android, preserves refresh history and retains installations and th
     status: "INACTIVE",
     userId: account.id,
     sessionId: current.session.id,
-    fcmTokenHmac,
-    fcmTokenCiphertext,
+    fcmTokenHmac: null,
+    fcmTokenCiphertext: null,
   });
   expect(await first.deviceInstallation.findUnique({ where: { id: unrelated.device.id } })).toEqual(
     unrelated.device,

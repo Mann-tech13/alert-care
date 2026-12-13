@@ -2,8 +2,10 @@ import { Controller, Get, ServiceUnavailableException } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { SkipResponseEnvelope } from "../../common/decorators/skip-response-envelope.decorator";
 import { PrismaService } from "../../database/prisma.service";
+import { AuthAccess } from "../auth/authentication.guard";
 
 @Controller("health")
+@AuthAccess("public")
 @SkipResponseEnvelope()
 @ApiTags("Health")
 export class HealthController {

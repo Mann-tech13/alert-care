@@ -36,6 +36,11 @@
 - Step 3.5.2: Ordinary logout revokes only the current session. Authenticated users may revoke their own other sessions. Session revocation atomically deactivates associated device installations and preserves session and installation history.
 - Step 3.5.2: Database changes require separate approval. Authentication routes remain internal until Step 3.5.3.
 
+- Step 3.5.3: Global authentication checks PostgreSQL on every protected request. Web uses the host-only HttpOnly session cookie over same-origin production HTTPS. Android uses explicit native cookie-free transport and a purpose-checked Bearer access credential on protected routes. Profile writes are limited to display name and session listing is restricted to owned active sessions.
+- Step 3.5.3: Browser mutations require an exact allowed Origin and a signed CSRF proof. A pre-authentication proof binds to an HttpOnly nonce for 15 minutes. Authenticated proofs bind to the session for up to 60 minutes, capped at session expiry. Proofs are reusable within their binding and lifetime. The CSRF key is independent. Express trusts only explicitly configured proxy addresses.
+- Step 3.5.3: Refresh admission uses an independent PostgreSQL ledger for 60 requests per trusted IP per rolling 15 minutes. Store only a keyed IP digest, timestamp, and ID. Admission commits separately from rotation. Admitted OTP provider acceptance, definitive rejection, and ambiguity share the same HTTP 202 receipt.
+- Step 3.5.3: Logout, owned-session revocation, and replay deactivation clear both stored notification credential fields in the revocation transaction. Installation records and attempt history are preserved.
+
 ## Proposed implementation defaults requiring verification, not separate user approvals
 
 10-minute automatic repeat; 14-day rolling horizon; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention duration and cleanup, detailed key rotation operations, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.

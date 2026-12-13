@@ -31,7 +31,7 @@ export class OtpRateLimitExceededError extends Error {
 }
 
 export class OtpDeliveryUnavailableError extends Error {
-  constructor() {
+  constructor(readonly rejectedReceipt?: RequestOtpResult) {
     super("OTP delivery is unavailable");
     this.name = OtpDeliveryUnavailableError.name;
   }

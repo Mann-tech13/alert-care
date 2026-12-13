@@ -10,77 +10,78 @@ All paths below relative to /api/v1; JSON UTF-8 over HTTPS, UUID strings, UTC IS
 
 Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active Admin/Caregiver with VIEW; M=Admin with MANAGE for target profile. Membership alone never grants medical access. All IDs resolved server-side; cross-tenant/nonvisible resources return 404. Roles additive; no self-management of own medication schedule under conservative baseline.
 
-| Method/path                                | Who                | Request / result                                                                 |
-| ------------------------------------------ | ------------------ | -------------------------------------------------------------------------------- |
-| POST /auth/otp/request                     | Public             | email → 202 generic response + challengeId; no account-existence disclosure      |
-| POST /auth/otp/verify                      | Public             | email, challengeId, code, platform → user + session (transport unresolved)       |
-| POST /auth/session/refresh                 | Refresh credential | rotate; return session (credential format unresolved)                            |
-| POST /auth/logout                          | Session            | revoke current and device association                                            |
-| GET /me                                    | Session            | user, memberships, roles, activeParentId                                         |
-| PATCH /me                                  | Session            | displayName → user                                                               |
-| GET /me/sessions                           | Session            | own session metadata                                                             |
-| DELETE /me/sessions/:id                    | Session            | revoke own session and devices                                                   |
-| POST /workspaces                           | Session            | name → workspace + Admin membership                                              |
-| GET /workspaces                            | Session            | accessible workspace list                                                        |
-| GET /workspaces/:id                        | Member             | workspace details                                                                |
-| GET /workspaces/:id/members                | Member             | minimal identity, roles, membership                                              |
-| PATCH /workspaces/:id/members/:memberId    | A                  | roles[] → membership; last Admin guard                                           |
-| DELETE /workspaces/:id/members/:memberId   | A/self             | remove/leave, deactivate Parent as needed                                        |
-| GET /workspaces/:id/invitations            | A                  | list statuses                                                                    |
-| POST /workspaces/:id/invitations           | A                  | email, roles[] → pending invitation                                              |
-| POST /invitations/preview                  | Verified invitee   | token in body → safe invitation details                                          |
-| POST /invitations/accept                   | Verified invitee   | token → atomic membership and role assignment                                    |
-| POST /invitations/decline                  | Verified invitee   | token → declined                                                                 |
-| GET /invitations/:id                       | A                  | detail                                                                           |
-| POST /invitations/:id/resend               | A                  | rotate token, new expiry, request email                                          |
-| POST /invitations/:id/cancel               | A                  | revoke pending invitation                                                        |
-| GET /workspaces/:id/parents                | Member             | minimal roster; medical details only for V                                       |
-| GET /parents/:id                           | V                  | profile                                                                          |
-| GET /parents/:id/access-grants             | P                  | current grants                                                                   |
-| POST /parents/:id/access-grants            | P                  | memberId, scopes → grant + consent                                               |
-| PATCH /parents/:id/access-grants/:grantId  | P                  | scopes → updated grant                                                           |
-| DELETE /parents/:id/access-grants/:grantId | P                  | revoke                                                                           |
-| GET /parents/:id/consent                   | P                  | consent history/current grants                                                   |
-| POST /parents/:id/consent/revoke           | P                  | revoke all sharing                                                               |
-| POST /parents/:id/access-requests          | eligible member    | scopes → pending (parent roster identity only)                                   |
-| GET /parents/:id/access-requests           | P                  | requests                                                                         |
-| POST /access-requests/:id/approve          | P                  | scopes subset → grant                                                            |
-| POST /access-requests/:id/decline          | P                  | decision                                                                         |
-| POST /parents/:id/medications              | M                  | atomic medication and schedules → 201                                            |
-| GET /parents/:id/medications               | V                  | status filters/list                                                              |
-| GET /medications/:id                       | V                  | medication details and schedules                                                 |
-| PATCH /medications/:id                     | M                  | name/instructions/notes, expectedVersion                                         |
-| POST /medications/:id/pause                | M                  | expectedVersion → status                                                         |
-| POST /medications/:id/resume               | M                  | expectedVersion → status                                                         |
-| POST /medications/:id/archive              | M                  | expectedVersion → status                                                         |
-| POST /medications/:id/schedules            | M                  | schedule DTO → new schedule (existing medication only)                           |
-| GET /workspaces/:id/schedules              | Member             | only V schedules                                                                 |
-| GET /schedules/:id                         | V                  | configuration                                                                    |
-| PATCH /schedules/:id                       | M                  | schedule DTO, expectedVersion                                                    |
-| POST /schedules/:id/pause                  | M                  | expectedVersion                                                                  |
-| POST /schedules/:id/resume                 | M                  | expectedVersion                                                                  |
-| POST /schedules/:id/archive                | M                  | expectedVersion                                                                  |
-| GET /parents/:id/doses                     | V                  | from/to local dates, status, cursor                                              |
-| GET /doses/:id                             | V                  | snapshot, current status, events, version                                        |
-| POST /doses/:id/responses                  | P                  | action, expectedVersion, clientOccurredAt? → projection                          |
-| GET /parents/:id/dashboard                 | V                  | date → counts, attention, next doses                                             |
-| GET /workspaces/:id/dashboard              | Member             | authorized profile summaries, date per profile                                   |
-| GET /parents/:id/alerts                    | V                  | relevant permitted alert history                                                 |
-| GET /me/notifications                      | Session            | own authorized feed                                                              |
-| PATCH /me/notifications/:id/read           | recipient          | mark in-app read                                                                 |
-| POST /devices                              | Session            | installationKey, fcmToken?, permissionStatus, platform=ANDROID → current binding |
-| GET /devices                               | Session            | own device metadata (no token)                                                   |
-| DELETE /devices/:id                        | owner              | deactivate                                                                       |
-| GET /me/notification-preferences           | Session            | sound/vibration                                                                  |
-| PATCH /me/notification-preferences         | Session            | soundEnabled, vibrationEnabled (no global mute)                                  |
+| Method/path                                | Who              | Request / result                                                                 |
+| ------------------------------------------ | ---------------- | -------------------------------------------------------------------------------- |
+| GET /auth/csrf                             | Browser          | bootstrap pre-authentication or session proof                                    |
+| POST /auth/otp/request                     | Public           | email → 202 generic response + challengeId                                       |
+| POST /auth/otp/verify                      | Public           | email, challengeId, code, platform → web cookie or Android credentials           |
+| POST /auth/refresh                         | Android refresh  | refreshToken → rotate and return replacement credentials                         |
+| POST /auth/logout                          | Session          | revoke current and device association                                            |
+| GET /me                                    | Session          | user, memberships, roles, activeParentId                                         |
+| PATCH /me                                  | Session          | displayName → user                                                               |
+| GET /auth/sessions                         | Session          | paginated active owned sessions with current-session indicator                   |
+| DELETE /auth/sessions/:sessionId           | Session          | revoke another owned session and deactivate its devices                          |
+| POST /workspaces                           | Session          | name → workspace + Admin membership                                              |
+| GET /workspaces                            | Session          | accessible workspace list                                                        |
+| GET /workspaces/:id                        | Member           | workspace details                                                                |
+| GET /workspaces/:id/members                | Member           | minimal identity, roles, membership                                              |
+| PATCH /workspaces/:id/members/:memberId    | A                | roles[] → membership; last Admin guard                                           |
+| DELETE /workspaces/:id/members/:memberId   | A/self           | remove/leave, deactivate Parent as needed                                        |
+| GET /workspaces/:id/invitations            | A                | list statuses                                                                    |
+| POST /workspaces/:id/invitations           | A                | email, roles[] → pending invitation                                              |
+| POST /invitations/preview                  | Verified invitee | token in body → safe invitation details                                          |
+| POST /invitations/accept                   | Verified invitee | token → atomic membership and role assignment                                    |
+| POST /invitations/decline                  | Verified invitee | token → declined                                                                 |
+| GET /invitations/:id                       | A                | detail                                                                           |
+| POST /invitations/:id/resend               | A                | rotate token, new expiry, request email                                          |
+| POST /invitations/:id/cancel               | A                | revoke pending invitation                                                        |
+| GET /workspaces/:id/parents                | Member           | minimal roster; medical details only for V                                       |
+| GET /parents/:id                           | V                | profile                                                                          |
+| GET /parents/:id/access-grants             | P                | current grants                                                                   |
+| POST /parents/:id/access-grants            | P                | memberId, scopes → grant + consent                                               |
+| PATCH /parents/:id/access-grants/:grantId  | P                | scopes → updated grant                                                           |
+| DELETE /parents/:id/access-grants/:grantId | P                | revoke                                                                           |
+| GET /parents/:id/consent                   | P                | consent history/current grants                                                   |
+| POST /parents/:id/consent/revoke           | P                | revoke all sharing                                                               |
+| POST /parents/:id/access-requests          | eligible member  | scopes → pending (parent roster identity only)                                   |
+| GET /parents/:id/access-requests           | P                | requests                                                                         |
+| POST /access-requests/:id/approve          | P                | scopes subset → grant                                                            |
+| POST /access-requests/:id/decline          | P                | decision                                                                         |
+| POST /parents/:id/medications              | M                | atomic medication and schedules → 201                                            |
+| GET /parents/:id/medications               | V                | status filters/list                                                              |
+| GET /medications/:id                       | V                | medication details and schedules                                                 |
+| PATCH /medications/:id                     | M                | name/instructions/notes, expectedVersion                                         |
+| POST /medications/:id/pause                | M                | expectedVersion → status                                                         |
+| POST /medications/:id/resume               | M                | expectedVersion → status                                                         |
+| POST /medications/:id/archive              | M                | expectedVersion → status                                                         |
+| POST /medications/:id/schedules            | M                | schedule DTO → new schedule (existing medication only)                           |
+| GET /workspaces/:id/schedules              | Member           | only V schedules                                                                 |
+| GET /schedules/:id                         | V                | configuration                                                                    |
+| PATCH /schedules/:id                       | M                | schedule DTO, expectedVersion                                                    |
+| POST /schedules/:id/pause                  | M                | expectedVersion                                                                  |
+| POST /schedules/:id/resume                 | M                | expectedVersion                                                                  |
+| POST /schedules/:id/archive                | M                | expectedVersion                                                                  |
+| GET /parents/:id/doses                     | V                | from/to local dates, status, cursor                                              |
+| GET /doses/:id                             | V                | snapshot, current status, events, version                                        |
+| POST /doses/:id/responses                  | P                | action, expectedVersion, clientOccurredAt? → projection                          |
+| GET /parents/:id/dashboard                 | V                | date → counts, attention, next doses                                             |
+| GET /workspaces/:id/dashboard              | Member           | authorized profile summaries, date per profile                                   |
+| GET /parents/:id/alerts                    | V                | relevant permitted alert history                                                 |
+| GET /me/notifications                      | Session          | own authorized feed                                                              |
+| PATCH /me/notifications/:id/read           | recipient        | mark in-app read                                                                 |
+| POST /devices                              | Session          | installationKey, fcmToken?, permissionStatus, platform=ANDROID → current binding |
+| GET /devices                               | Session          | own device metadata (no token)                                                   |
+| DELETE /devices/:id                        | owner            | deactivate                                                                       |
+| GET /me/notification-preferences           | Session          | sound/vibration                                                                  |
+| PATCH /me/notification-preferences         | Session          | soundEnabled, vibrationEnabled (no global mute)                                  |
 
-The authentication rows in the catalog describe future routes. As of Step 3.4.3, OTP request, OTP verification, and session issuance/refresh endpoints remain absent and return 404. Public exposure requires secure session issuance and approved delivery-failure HTTP semantics.
+The authentication and profile routes above are implemented. Browser flows use the host-only HttpOnly cookie. Android uses explicit native transport with `X-CareCircle-Transport: android`, no ambient cookies or browser request metadata, and a Bearer access token for protected operations. The client supplies the Android refresh credential in the JSON body of `POST /auth/refresh`. Sensitive responses use `Cache-Control: no-store`.
 
-### Future OTP request contract
+### OTP request contract
 
-`POST /auth/otp/request` accepts only `{ "email": "person@example.com" }`. The service trims surrounding whitespace and lowercases the address; it preserves plus-address tags and applies no provider-specific alias normalization. The future transport adapter must supply a trusted, canonical client IP from infrastructure; request bodies cannot specify an IP, OTP, or challenge ID.
+`POST /auth/otp/request` accepts only `{ "email": "person@example.com" }`. The service trims surrounding whitespace and lowercases the address; it preserves plus-address tags and applies no provider-specific alias normalization. The HTTP adapter uses Express client IP with the explicitly configured trusted proxy policy; request bodies cannot specify an IP, OTP, or challenge ID.
 
-The future `202 Accepted` response is wrapped in the standard success envelope:
+The `202 Accepted` response is wrapped in the standard success envelope:
 
 ```json
 {
@@ -93,21 +94,21 @@ The future `202 Accepted` response is wrapped in the standard success envelope:
 }
 ```
 
-It is account-independent and does not promise inbox delivery. The approved code is six numeric digits, valid for five minutes, with a maximum of five future verification attempts. New admitted requests invalidate the previous eligible challenge. Limits are five requests per normalized email and twenty per canonical source IP in a rolling hour, plus a 60-second per-email cooldown. Database event timestamps at or before `database_now - 1 hour` are outside the window; exactly 60 seconds after the last admitted request is eligible if both hourly limits permit. The throttled contract is HTTP 429 with `RATE_LIMITED`, a generic message, and an integer `Retry-After` header computed from the earliest time when all applicable limits permit another request. The current global exception filter does not set `Retry-After`; the future controller must do so explicitly.
+It is account-independent and does not promise inbox delivery. The approved code is six numeric digits, valid for five minutes, with a maximum of five verification attempts. New admitted requests invalidate the previous eligible challenge. Limits are five requests per normalized email and twenty per canonical source IP in a rolling hour, plus a 60-second per-email cooldown. Database event timestamps at or before `database_now - 1 hour` are outside the window; exactly 60 seconds after the last admitted request is eligible if both hourly limits permit. The throttled contract is HTTP 429 with `RATE_LIMITED`, a generic message, and an integer `Retry-After` header computed from the earliest time when all applicable limits permit another request. The authentication controller sets the header explicitly.
 
-Provider acceptance is not delivery confirmation. Definitive rejection/disabled delivery invalidates only the matching challenge; ambiguous outcomes preserve it without retry. Rate-limit accounting persists for failed sends. Public response behavior for definitive provider failures remains unapproved; do not expose the endpoint until the behavior is decided.
+Provider acceptance, ambiguity, and definitive rejection all receive the same generic HTTP 202 receipt. Definitive rejection invalidates the corresponding challenge. Ambiguous outcomes preserve it without retry. Failed sends still count toward the rate limit. Disabled delivery, database outages, and failures to finalize invalidation return a sanitized 503.
 
-### Future OTP verification contract
+### OTP verification contract
 
-`POST /auth/otp/verify` will accept `email`, a UUID v4 `challengeId`, a six-character ASCII digit string `code`, and a `platform` value for Step 3.5.1 session handling. The internal verification DTO covers the first three fields. The transport supplies trusted IP separately. Malformed input maps to `400 INVALID_INPUT` before rate-limit admission. Structurally valid submissions, including unknown challenge IDs, count toward the independent 30-per-IP rolling 15-minute limit. Throttling maps to `429 RATE_LIMITED` with integer `Retry-After`.
+`POST /auth/otp/verify` accepts `email`, a UUID v4 `challengeId`, a six-character ASCII digit string `code`, and a `platform` value for Step 3.5.1 session handling. The platform must match the accepted transport. The transport supplies trusted IP separately. Malformed input maps to `400 INVALID_INPUT` before rate-limit admission. Structurally valid submissions, including unknown challenge IDs, count toward the independent 30-per-IP rolling 15-minute limit. Throttling maps to `429 RATE_LIMITED` with integer `Retry-After`.
 
 All authentication rejections map to `401 UNAUTHENTICATED` with the message `Invalid or expired verification code.` and empty details. Remaining attempts, challenge state, and account eligibility stay internal. Infrastructure failures use `503 TEMPORARILY_UNAVAILABLE`.
 
-For future web login, send the session credential exclusively through the host-only HttpOnly cookie. Successful JSON may contain safe user and session metadata. Future web OTP request and verification, authenticated mutations, logout, and revocation require the Origin and CSRF checks under review in the architecture. The cookie policy exists internally. Transport and CSRF middleware remain pending.
+Web login sends the credential exclusively through the host-only HttpOnly cookie. JSON returns safe user and session metadata. Browser clients bootstrap with `X-CSRF-Bootstrap: preauth` for OTP or `X-CSRF-Bootstrap: session` for an authenticated proof. Mutations require the exact approved Origin and `X-CSRF-Proof` for the appropriate purpose.
 
-Android refresh exists as an internal operation. It accepts only the purpose-prefixed refresh credential. It returns replacement credentials after commit and preserves the original absolute deadline. Unknown, expired, revoked, and replayed credentials share the same generic authentication rejection. Public refresh transport, abuse controls, and access-token guards remain pending.
+Android refresh uses the native transport and accepts only `{ "refreshToken": "ccr1_…" }`. Replacement credentials return after commit. The original absolute deadline is preserved. The independent IP limit is 60 submissions per rolling 15 minutes with `429 RATE_LIMITED` and `Retry-After`. Unknown, expired, revoked, and replayed credentials share a generic authentication rejection.
 
-Logout and owned-session revocation exist internally. Future transport must obtain actor identity from the validated authentication context and accept only the remote target identifier from request data. Missing and inaccessible remote targets share a generic not-found response. Web logout can use the internal Express clear-cookie policy after database revocation. Repeated logout behavior for an already revoked credential and public CSRF enforcement remain pending.
+Logout and owned-session revocation return 204 after the database commits. Web logout clears the cookie, and an already revoked credential receives 401. Unknown and inaccessible remote targets share 404. The session listing defaults to 20 results, accepts a limit of 1–100 and an owner-bound opaque cursor, and includes a current-session flag. Account profile updates accept only `displayName`, including null to clear it.
 
 ## Critical DTO examples
 

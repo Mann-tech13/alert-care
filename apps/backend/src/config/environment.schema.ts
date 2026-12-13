@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIP } from "node:net";
 
 export type NodeEnvironment = "development" | "test" | "production";
 
@@ -13,6 +14,8 @@ export interface EnvironmentConfig {
   emailFromName: string;
   emailTimeoutMs: number;
   authOtpHmacKey?: Buffer;
+  authCsrfHmacKey?: Buffer;
+  trustedProxyIps?: string[];
 }
 
 const postgresUrlSchema = z
@@ -90,6 +93,8 @@ const rawEnvironmentSchema = z.object({
   ),
   EMAIL_TIMEOUT_MS: emailTimeoutSchema,
   AUTH_OTP_HMAC_KEY: optionalOtpHmacKey,
+  AUTH_CSRF_HMAC_KEY: optionalOtpHmacKey,
+  TRUSTED_PROXY_IPS: z.string().optional(),
 });
 
 function decodeOtpHmacKey(value: string): Buffer | undefined {
@@ -118,6 +123,30 @@ function parseCorsOrigins(value: string | undefined): string[] {
 
 export const environmentSchema = rawEnvironmentSchema
   .superRefine((environment, context) => {
+    const csrfKey = environment.AUTH_CSRF_HMAC_KEY
+      ? decodeOtpHmacKey(environment.AUTH_CSRF_HMAC_KEY)
+      : undefined;
+    if (
+      (!csrfKey && (environment.NODE_ENV === "production" || environment.AUTH_CSRF_HMAC_KEY)) ||
+      (csrfKey &&
+        csrfKey.equals(decodeOtpHmacKey(environment.AUTH_OTP_HMAC_KEY ?? "") ?? Buffer.alloc(0)))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["AUTH_CSRF_HMAC_KEY"],
+        message:
+          "Use a dedicated canonical unpadded base64url key containing at least 32 random bytes",
+      });
+    }
+    if (
+      parseCorsOrigins(environment.TRUSTED_PROXY_IPS).some((ip) => !isIP(ip) || ip.includes("%"))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["TRUSTED_PROXY_IPS"],
+        message: "Use a comma-separated list of explicit IP addresses",
+      });
+    }
     if (
       environment.NODE_ENV === "production" &&
       (!environment.CORS_ORIGINS || environment.CORS_ORIGINS.trim() === "")
@@ -138,13 +167,15 @@ export const environmentSchema = rawEnvironmentSchema
         context.addIssue({
           code: "custom",
           path: ["CORS_ORIGINS"],
-          message: `CORS_ORIGINS contains an invalid origin: ${origin}`,
+          message: "CORS_ORIGINS contains an invalid origin",
         });
         continue;
       }
 
       if (
         (url.protocol !== "http:" && url.protocol !== "https:") ||
+        (environment.NODE_ENV === "production" && url.protocol !== "https:") ||
+        url.origin !== origin ||
         url.pathname !== "/" ||
         url.search !== "" ||
         url.hash !== "" ||
@@ -154,7 +185,7 @@ export const environmentSchema = rawEnvironmentSchema
         context.addIssue({
           code: "custom",
           path: ["CORS_ORIGINS"],
-          message: `CORS_ORIGINS contains an invalid origin: ${origin}`,
+          message: "CORS_ORIGINS contains an invalid origin",
         });
       }
     }
@@ -230,6 +261,10 @@ export const environmentSchema = rawEnvironmentSchema
       authOtpHmacKey: environment.AUTH_OTP_HMAC_KEY
         ? decodeOtpHmacKey(environment.AUTH_OTP_HMAC_KEY)
         : undefined,
+      authCsrfHmacKey: environment.AUTH_CSRF_HMAC_KEY
+        ? decodeOtpHmacKey(environment.AUTH_CSRF_HMAC_KEY)
+        : undefined,
+      trustedProxyIps: parseCorsOrigins(environment.TRUSTED_PROXY_IPS),
     };
   });
 

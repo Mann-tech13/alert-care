@@ -6,9 +6,9 @@
 **Product phase:** Phase 1 — MVP  
 **Current milestone:** Milestone 3 — Backend foundation and authentication
 
-**Last verified step:** 3.5.2 — Internal refresh rotation, replay detection, logout, and revocation
+**Last verified step:** 3.5.3 — Public authentication, profile, and session management
 
-**Next step pending developer instruction:** 3.5.3 — Authentication guards and public transport
+**Next milestone pending developer instruction:** Milestone 4 — Family management and consent
 
 **Last updated:** December 13, 2026
 
@@ -23,6 +23,8 @@ Final Step 3.5.1 verification passed 153 unit, 39 E2E, and 71 PostgreSQL integra
 The approved `20261213140000_add_session_refresh_token_history` migration was applied to `carecircle_test` first. All 72 PostgreSQL integration tests passed before the same migration was applied to `carecircle`. Both databases report ten applied migrations with matching checksums and 27 application tables. Existing development user, session, and device rows were verified unchanged. Rotation, replay detection, logout, and revocation services remain pending.
 
 Step 3.5.2B implements internal Android refresh rotation and historical replay revocation. The login and refresh services share the refresh-digest lock and collision checks. Step 3.5.2C adds current-session logout, owned-session revocation, and the Express cookie-clearing policy. Final verification passed 170 unit, 39 E2E, and 95 PostgreSQL integration tests. Development and production smoke checks confirmed health, development Swagger, the frontend proxy, and public route isolation. Public routes, guards, and CSRF enforcement remain pending. The history migration was neither changed nor reapplied during final verification.
+
+Step 3.5.3 adds authoritative session guards, browser Origin and signed CSRF validation, native Android transport, public OTP, refresh, logout, session management, and profile APIs. The approved `20261213160000_add_refresh_rate_limit_events` migration passed isolated PostgreSQL verification before deployment to development. Both databases report 11 matching migrations and 28 application tables. Existing development users, sessions, and devices were verified unchanged. Final checks passed 171 unit, 35 E2E, and 100 PostgreSQL integration tests, both builds, lint, formatting, Prisma validation and generation, and live health, development Swagger, production Swagger disablement, and frontend proxy smoke checks. The E2E route inventory reflects public auth exposure. The production-only audit still reports three high-severity package records.
 
 # 1. Instructions for the AI Agent
 

@@ -156,6 +156,11 @@ export class OtpService {
     }
 
     const delivery = await this.deliverOtp(email, persistedChallenge);
+    const receipt = {
+      challengeId: persistedChallenge.challengeId,
+      message: OTP_GENERIC_MESSAGE,
+      retryAfterSeconds: OTP_EMAIL_COOLDOWN_MS / 1_000,
+    };
     if (delivery.outcome === "rejected" || delivery.outcome === "disabled") {
       try {
         await this.invalidateExactChallenge(persistedChallenge.challengeId);
@@ -163,14 +168,10 @@ export class OtpService {
         this.logSafeError("auth.otp.challenge_invalidation_failed", "database_failure", error);
         throw new OtpChallengeFinalizationError();
       }
-      throw new OtpDeliveryUnavailableError();
+      throw new OtpDeliveryUnavailableError(delivery.outcome === "rejected" ? receipt : undefined);
     }
 
-    return {
-      challengeId: persistedChallenge.challengeId,
-      message: OTP_GENERIC_MESSAGE,
-      retryAfterSeconds: OTP_EMAIL_COOLDOWN_MS / 1_000,
-    };
+    return receipt;
   }
 
   private async getEmailRequestTimes(
