@@ -11,6 +11,8 @@ import { createGlobalValidationPipe } from "./common/pipes/global-validation.pip
 import { EmailModule } from "./modules/email/email.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { FamiliesModule } from "./modules/families/families.module";
+import { MedicationsModule } from "./modules/medications/medications.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 
 const backendEnvPath =
   process.cwd().endsWith("apps\\backend") || process.cwd().endsWith("apps/backend")
@@ -30,6 +32,8 @@ const backendEnvPath =
     EmailModule,
     AuthModule,
     FamiliesModule,
+    MedicationsModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

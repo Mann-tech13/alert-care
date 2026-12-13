@@ -4,13 +4,13 @@
 **Project:** CareCircle  
 **Repository:** Mann-tech13/alert-care  
 **Product phase:** Phase 1 — MVP  
-**Current milestone:** Milestone 4 — Family management and consent
+**Current milestone:** Milestone 5 — Medication, reminders, and notification engine
 
-**Last verified milestone:** 4 — Family management and parent consent
+**Last verified milestone:** 5 — Local Phase 1 backend acceptance passed
 
-**Next milestone pending developer instruction:** Milestone 5 — Medication, scheduling, and dose workflows
+**Next gate:** Independent developer exploration. Frontend feature implementation remains paused pending explicit authorization.
 
-**Last updated:** December 13, 2026
+**Last updated:** December 14, 2026
 
 Step 3.4.3 verification supersedes the historical notes below. The developer approved `20261213100000_add_otp_verification_events`. All 63 PostgreSQL integration tests passed on `carecircle_test` before the same migration was deployed to `carecircle`. Both local databases report eight applied migrations with matching checksums and 26 application tables. The backend also passed 126 unit tests and 29 E2E tests. OTP request and verification handling remain internal. Public authentication routes and session issuance await Step 3.5.1.
 
@@ -27,6 +27,14 @@ Step 3.5.2B implements internal Android refresh rotation and historical replay r
 Step 3.5.3 adds authoritative session guards, browser Origin and signed CSRF validation, native Android transport, public OTP, refresh, logout, session management, and profile APIs. The approved `20261213160000_add_refresh_rate_limit_events` migration passed isolated PostgreSQL verification before deployment to development. Both databases report 11 matching migrations and 28 application tables. Existing development users, sessions, and devices were verified unchanged. Final checks passed 171 unit, 35 E2E, and 100 PostgreSQL integration tests, both builds, lint, formatting, Prisma validation and generation, and live health, development Swagger, production Swagger disablement, and frontend proxy smoke checks. The E2E route inventory reflects public auth exposure. The production-only audit still reports three high-severity package records.
 
 Milestone 4 implements authenticated workspace and member management, invitations, verified Parent activation and deactivation, and individual access requests, grants, and consent history. It uses the same 11 migrations and 28 application tables. Final verification passed 171 unit, 35 E2E, and 106 PostgreSQL integration tests. The family HTTP integration suite verifies tenant isolation, the last-Admin race, verified invitation acceptance and rotation, one active Parent across workspaces, individual consent and revocation, and browser CSRF. The change from 39 to 35 authentication E2E cases in Step 3.5.3 replaced five assertions that newly implemented routes were absent with a protected-route assertion. The PostgreSQL HTTP authentication suite verifies the implemented flows and security behavior.
+
+Milestone 5 adds medication and schedule endpoints, rolling dose generation, Parent-only dose responses and corrections, authorization-filtered dashboards and alert history, Android installation and preference endpoints, and a separate PostgreSQL-backed dispatch worker. It uses the existing schema. See the API catalog for endpoints and the README for worker commands and Firebase configuration.
+
+Verification passed 177 unit tests, 35 backend E2E tests, and 107 isolated PostgreSQL integration tests (319 total). The integration workflow covers atomic activation, concurrent dispatch, expired lease recovery, device fanout, retries, responses and corrections, consent revocation, and Parent departure. Both builds, lint, formatting, Prisma validation and generation, live health and readiness, development Swagger, production Swagger disablement, the frontend health proxy, worker startup and graceful shutdown, and Git whitespace checks passed. Both databases have 11 migrations with matching checksums and 28 application tables. The development snapshot matched across verification and the test fixtures were removed. The dependency audit reported 19 moderate and 3 high records across all dependencies, including 3 high records in the production tree.
+
+Final Phase 1 local acceptance passed with a fresh 177 unit, 35 E2E, and 107 PostgreSQL integration tests. The connected workflow now starts with OTP registration for the Admin, Parent, and Caregiver, uses an Admin access request and Parent approval, and covers schedule archive, response cancellation, and device credential clearing. Swagger and the Postman collection match all 68 HTTP operations. The API now flags an active family follow-up schedule after its final eligible selected recipient is removed.
+
+The backend is ready for independent developer exploration. Live email, Firebase provider acceptance, and actual Android delivery were not verified. No real email or push was sent. Production proxy checks, metadata retention, key rotation, dependency remediation, and Prisma compatibility with the next PostgreSQL driver major version remain release gates. See the [backend handover guide](BACKEND_HANDOVER.md).
 
 # 1. Instructions for the AI Agent
 
@@ -299,32 +307,32 @@ The AuthModule is planned for Step 3.4.2 and should not be assumed to exist unti
 
 # 6. Overall Implementation Status
 
-| Milestone / Step | Description                                     | Status                                       |
-| ---------------- | ----------------------------------------------- | -------------------------------------------- |
-| Milestone 1      | Project foundation                              | Completed                                    |
-| 2.1              | PostgreSQL and Docker                           | Completed                                    |
-| 2.2              | Backend environment configuration               | Completed                                    |
-| 2.3              | Prisma integration                              | Completed                                    |
-| 2.4              | Identity and authentication schema              | Completed                                    |
-| 2.5              | Family membership and consent schema            | Completed                                    |
-| 2.6              | Medication scheduling and dose schema           | Completed                                    |
-| 2.6.1            | Medication constraint hardening                 | Completed                                    |
-| 2.7              | Alert and notification infrastructure schema    | Completed                                    |
-| 2.8              | Development seed infrastructure                 | Completed                                    |
-| 2.8.1            | Database integrity and concurrency verification | Completed                                    |
-| 3.1              | Standard API responses and exceptions           | Completed                                    |
-| 3.2              | DTO validation, request context and logging     | Completed                                    |
-| 3.3              | Swagger and OpenAPI                             | Completed                                    |
-| 3.4.1            | Email infrastructure and Resend                 | Completed                                    |
-| 3.4.2            | OTP generation, persistence and rate limiting   | Implemented and verified on local PostgreSQL |
-| 3.4.3            | Atomic OTP verification                         | Implemented and verified on local PostgreSQL |
-| 3.5.1            | Session issuance                                | Implemented internally                       |
-| 3.5.2            | Refresh rotation and logout                     | Implemented and verified internally          |
-| 3.5.3            | Authentication guards                           | Pending                                      |
-| Milestone 4      | Family management and consent services          | Pending                                      |
-| Milestone 5      | Medication and notification engine              | Pending                                      |
-| Backend handover | Developer exploration checkpoint                | Mandatory                                    |
-| Milestone 6      | Frontend, Android and deployment                | Blocked pending approval                     |
+| Milestone / Step | Description                                     | Status                                        |
+| ---------------- | ----------------------------------------------- | --------------------------------------------- |
+| Milestone 1      | Project foundation                              | Completed                                     |
+| 2.1              | PostgreSQL and Docker                           | Completed                                     |
+| 2.2              | Backend environment configuration               | Completed                                     |
+| 2.3              | Prisma integration                              | Completed                                     |
+| 2.4              | Identity and authentication schema              | Completed                                     |
+| 2.5              | Family membership and consent schema            | Completed                                     |
+| 2.6              | Medication scheduling and dose schema           | Completed                                     |
+| 2.6.1            | Medication constraint hardening                 | Completed                                     |
+| 2.7              | Alert and notification infrastructure schema    | Completed                                     |
+| 2.8              | Development seed infrastructure                 | Completed                                     |
+| 2.8.1            | Database integrity and concurrency verification | Completed                                     |
+| 3.1              | Standard API responses and exceptions           | Completed                                     |
+| 3.2              | DTO validation, request context and logging     | Completed                                     |
+| 3.3              | Swagger and OpenAPI                             | Completed                                     |
+| 3.4.1            | Email infrastructure and Resend                 | Completed                                     |
+| 3.4.2            | OTP generation, persistence and rate limiting   | Implemented and verified on local PostgreSQL  |
+| 3.4.3            | Atomic OTP verification                         | Implemented and verified on local PostgreSQL  |
+| 3.5.1            | Session issuance                                | Implemented internally                        |
+| 3.5.2            | Refresh rotation and logout                     | Implemented and verified internally           |
+| 3.5.3            | Authentication guards                           | Implemented and verified                      |
+| Milestone 4      | Family management and consent services          | Implemented and verified                      |
+| Milestone 5      | Medication and notification engine              | Automated and local smoke verification passed |
+| Backend handover | Developer exploration checkpoint                | Mandatory                                     |
+| Milestone 6      | Frontend, Android and deployment                | Blocked pending approval                      |
 
 Completed means accepted at the completion-report level, not independently audited in this handover.
 

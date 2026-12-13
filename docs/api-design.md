@@ -1,6 +1,6 @@
 # CareCircle — REST API design v2.0
 
-14 November 2026 | NestJS | contract baseline (not implemented)
+14 November 2026 | NestJS | Phase 1 REST contract
 
 ## Protocol
 
@@ -12,6 +12,8 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 
 | Method/path                                | Who              | Request / result                                                                 |
 | ------------------------------------------ | ---------------- | -------------------------------------------------------------------------------- |
+| GET /health                                | Public           | liveness without the normal response envelope                                    |
+| GET /health/ready                          | Public           | PostgreSQL readiness without the normal success envelope                         |
 | GET /auth/csrf                             | Browser          | bootstrap pre-authentication or session proof                                    |
 | POST /auth/otp/request                     | Public           | email → 202 generic response + challengeId                                       |
 | POST /auth/otp/verify                      | Public           | email, challengeId, code, platform → web cookie or Android credentials           |
@@ -146,7 +148,7 @@ POST /parents/:id/medications (Idempotency-Key required)
 }
 ```
 
-Response 201 data includes medication id/status/version and schedule ids/versions. Validate nonempty unique times, valid timezone, inclusive endDate >= startDate, DAILY or WEEKLY with ISO daysOfWeek, no past catch-up. FAMILY_FOLLOWUP requires one or more eligible explicitly selected recipients; grace 15/30/60/120. Other modes reject recipients/grace. GENTLE rejects automatic repeat. Repeat max one, proposed default 10min, before confirmation deadline. Atomic failure leaves no partial medication.
+Response 201 data includes medication id/status/version and schedule ids/versions. Validate nonempty unique times, valid timezone, inclusive endDate >= startDate, DAILY or WEEKLY with ISO daysOfWeek, and no past catch-up. FAMILY_FOLLOWUP requires one or more eligible explicitly selected recipients and accepts grace values of 15, 30, 60, or 120 minutes (default 30). Other modes reject recipients and grace. GENTLE rejects automatic repeat. When enabled, the single repeat defaults to ten minutes and must precede the confirmation deadline. Atomic failure leaves no partial medication. Adding a schedule to an existing medication also requires an Idempotency-Key.
 
 POST /doses/:id/responses (Idempotency-Key required)
 
@@ -154,7 +156,11 @@ POST /doses/:id/responses (Idempotency-Key required)
 { "action": "TAKEN", "expectedVersion": 2, "clientOccurredAt": "2026-11-15T03:35:00Z" }
 ```
 
-200 data includes doseId, status TAKEN_REPORTED, version, eventId, occurredAt. SKIPPED also valid; no snooze action. Correction uses same endpoint with opposite action and current version; same already-recorded action is a no-op (proposed). Server time controls eligibility from scheduled instant through seven days; client time informational only. Reject future/cancelled/expired responses. On timeout retry same key; 409 version conflict fetch latest state. Both responses cancel pending repeats/follow-ups. Previously attempted alerts preserved.
+200 data includes doseId, status, version, eventId, and occurredAt. Submit TAKEN or SKIPPED. A correction uses the same endpoint with the opposite action and current version. The same already-recorded action is a no-op. Database time controls eligibility from the scheduled instant through seven days, inclusive. Client time is informational. Retry a timeout with the same key and fetch the current state after a version conflict. Both responses cancel pending reminders and follow-ups. Previously attempted alerts are preserved.
+
+Android installation registration uses the authenticated Android session and a randomly generated app installation key. Repeat `POST /devices` with the same key to update permission or rotate the token. Permission values are `NOT_REQUESTED`, `GRANTED`, and `DENIED`. Omit the token to retain the credential on the same granted binding, or send null to clear it. A binding can move to another session of the same account. On account switch, log out or deactivate the old binding before registering the installation with the new account. Device responses contain safe metadata only.
+
+An active `FAMILY_FOLLOWUP` schedule returns `requiresFollowupRecipients: true` after its last eligible selected recipient is removed. An Admin with MANAGE permission can select new recipients who each have current FOLLOWUP consent.
 
 Dashboard: data {date,timezone,counts:{total,upcoming,due,takenReported,skippedReported,unconfirmed,noResponseRequested},needsAttention:[],upcomingDoses:[]} with mutually exclusive buckets, cancelled excluded, deferred absent. Workspace summaries use each parent's local date/timezone; no unauthorized counts, no adherence scores. Gentle unanswered neutral. Alert feed exposes provider acceptance/attempt history only where authorized; no delivery guarantee.
 

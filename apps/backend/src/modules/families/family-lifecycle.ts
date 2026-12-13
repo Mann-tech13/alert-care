@@ -65,6 +65,13 @@ export async function changeGrant(
   });
   await recordConsent(tx, actor, changed, scopes.length ? "MODIFIED" : "REVOKED");
   if (!scopes.includes("FOLLOWUP")) {
+    await tx.scheduleFollowupRecipient.deleteMany({
+      where: {
+        workspaceId: grant.workspaceId,
+        memberId: grant.granteeMemberId,
+        schedule: { parentId: grant.parentId },
+      },
+    });
     const intents = {
       workspaceId: grant.workspaceId,
       recipientUserId: (
@@ -76,25 +83,9 @@ export async function changeGrant(
       kind: "FAMILY_FOLLOWUP" as const,
       occurrence: { parentId: grant.parentId },
     };
-    await cancelFollowups(tx, intents, now);
+    await cancelAlerts(tx, intents);
   }
   return changed;
-}
-
-async function cancelFollowups(
-  tx: Prisma.TransactionClient,
-  where: Prisma.AlertIntentWhereInput,
-  now: Date,
-) {
-  const live: Prisma.AlertIntentWhereInput = {
-    ...where,
-    status: { in: ["PENDING", "PROCESSING", "RETRY_PENDING"] },
-  };
-  await tx.backgroundJob.updateMany({
-    where: { alertIntent: live, state: { in: ["PENDING", "PROCESSING", "RETRY_PENDING"] } },
-    data: { state: "CANCELLED", claimToken: null, leaseUntil: null, completedAt: now },
-  });
-  await tx.alertIntent.updateMany({ where: live, data: { status: "CANCELLED" } });
 }
 
 export async function updateMembership(
@@ -155,6 +146,12 @@ export async function updateMembership(
       select: { id: true },
     });
     for (const { id: parentId } of profiles) {
+      await cancelFuture(tx, { parentId }, await careNow(tx));
+      await cancelAlerts(tx, { occurrence: { parentId } });
+      await tx.medicationSchedule.updateMany({
+        where: { parentId, status: "ACTIVE" },
+        data: { status: "PAUSED", version: { increment: 1 } },
+      });
       const grants = await tx.profileAccessGrant.findMany({
         where: { parentId, status: "ACTIVE" },
       });
@@ -189,3 +186,4 @@ export async function updateMembership(
   }
   return updated;
 }
+import { cancelAlerts, cancelFuture, careNow } from "../medications/schedule-engine";

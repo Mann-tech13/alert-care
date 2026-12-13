@@ -444,6 +444,24 @@ npm run test
 
 The root test command runs the NestJS backend Jest suite. The React frontend does not currently include a test runner or frontend test scripts, so this repository does not claim that frontend tests are configured or passing.
 
+### Backend API and reminder worker
+
+Run the API and worker in separate terminals. The worker uses the same backend environment and PostgreSQL database as the API.
+
+```sh
+npm run dev:backend
+npm run build --workspace=@carecircle/backend
+npm run start:worker --workspace=@carecircle/backend
+```
+
+For a built API, use `npm run start:prod --workspace=@carecircle/backend`. Stop the worker with Ctrl+C. It extends the occurrence horizon every five minutes and polls for due dispatch jobs about once a second while idle.
+
+Push delivery defaults to `PUSH_PROVIDER=disabled`. The worker can extend schedules in this mode and leaves dispatch jobs queued. Use `PUSH_PROVIDER=mock` only with disposable test data because mock acceptance is written to the database. To enable Firebase, set `PUSH_PROVIDER=firebase` and set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a service-account JSON file outside the repository. Grant that account permission to send messages for the Firebase project. Set `FCM_TOKEN_ENCRYPTION_KEY` and `FCM_TOKEN_HMAC_KEY` to distinct random 32-byte values encoded as 64 hex characters. Use the same keys in both processes and keep them separate from authentication secrets.
+
+Run E2E tests with `npm run test:e2e --workspace=@carecircle/backend -- --runInBand`. Run PostgreSQL integration tests with `npm run test:integration --workspace=@carecircle/backend` after setting `TEST_DATABASE_URL` to the migrated local `carecircle_test` database. The HTTP workflow uses mock email and push providers and cleans up its own fixtures.
+
+Android clients will need four OS channels named `carecircle_sound_vibrate`, `carecircle_sound_steady`, `carecircle_silent_vibrate`, and `carecircle_silent_steady`. Firebase may accept a push without delivering it. An uncertain provider response or an interrupted lease can result in a duplicate push. Device delivery and channel behavior require live Android acceptance testing.
+
 ## Repository structure
 
 ```text

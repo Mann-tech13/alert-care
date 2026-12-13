@@ -55,7 +55,7 @@ async function databaseTime(tx: Prisma.TransactionClient) {
   return now;
 }
 
-async function idempotency(
+export async function idempotency(
   tx: Prisma.TransactionClient,
   actorUserId: string,
   operation: string,

@@ -1,0 +1,3671 @@
+{
+  "info": {
+    "name": "CareCircle Phase 1 Backend",
+    "description": "Local acceptance requests. Import the companion environment. For Android use a cookie-free API host or clear cookies for the host. WEB uses Postman's cookie jar and CSRF proof. See docs/BACKEND_HANDOVER.md for the ordered workflow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'public');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PostgreSQL readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/ready",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "ready"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'public');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "WEB CSRF proof",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/csrf",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "csrf"]
+            },
+            "description": "Use preauth before login. Set csrfBootstrap to session and call again after login. Keep the Postman cookie jar enabled."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'csrf');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.proof != null) pm.environment.set('csrfProof', envelope.data?.proof);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Request OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/request",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "request"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'otp');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.challengeId != null) pm.environment.set('challengeId', envelope.data?.challengeId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/otp/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "otp", "verify"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"challengeId\": \"{{challengeId}}\",\n  \"code\": \"{{otpCode}}\",\n  \"platform\": \"{{platform}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'otp');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.accessToken != null) pm.environment.set('accessToken', envelope.data?.accessToken);",
+                  "  if (envelope.data?.refreshToken != null) pm.environment.set('refreshToken', envelope.data?.refreshToken);",
+                  "  if (envelope.data?.sessionId != null) pm.environment.set('sessionId', envelope.data?.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate Android credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'refresh');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.accessToken != null) pm.environment.set('accessToken', envelope.data?.accessToken);",
+                  "  if (envelope.data?.refreshToken != null) pm.environment.set('refreshToken', envelope.data?.refreshToken);",
+                  "  if (envelope.data?.sessionId != null) pm.environment.set('sessionId', envelope.data?.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "sessions"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke another session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions/{{otherSessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "sessions", "{{otherSessionId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User profile",
+      "item": [
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["me"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.activeParentId != null) pm.environment.set('parentId', envelope.data?.activeParentId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update display name",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["me"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"CareCircle Test User\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Family workspaces",
+      "item": [
+        {
+          "name": "Create workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CareCircle Acceptance Family\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('workspaceId', envelope.data?.id);",
+                  "  if (envelope.data?.memberId != null) pm.environment.set('adminMemberId', envelope.data?.memberId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List workspaces",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get workspace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename workspace",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Acceptance Family\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Membership",
+      "item": [
+        {
+          "name": "List members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/members?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "members"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get member",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "members", "{{memberId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change roles",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "members", "{{memberId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"PARENT\",\n    \"CAREGIVER\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove or leave",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "members", "{{memberId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Invitations",
+      "item": [
+        {
+          "name": "List invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/invitations?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "invitations"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite verified email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/invitations",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "invitations"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteeEmail}}\",\n  \"roles\": [\n    \"{{inviteeRole}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('invitationId', envelope.data?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/preview",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "preview"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{invitationToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "accept"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{invitationToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.memberId != null) pm.environment.set('memberId', envelope.data?.memberId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decline invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/decline",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "decline"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{invitationToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get invitation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "{{invitationId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/resend",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "{{invitationId}}", "resend"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{invitationId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["invitations", "{{invitationId}}", "cancel"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Parent profiles",
+      "item": [
+        {
+          "name": "List Parent profiles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/parents?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "parents"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Parent profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Access requests and consent",
+      "item": [
+        {
+          "name": "List grants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-grants?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-grants"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grant caregiver access",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-grants",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-grants"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{caregiverMemberId}}\",\n  \"scopes\": [\n    \"VIEW\",\n    \"FOLLOWUP\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('grantId', envelope.data?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update grant",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-grants/{{grantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-grants", "{{grantId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scopes\": [\n    \"VIEW\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke grant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-grants/{{grantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-grants", "{{grantId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read consent history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/consent?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "consent"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke all sharing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/consent/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "consent", "revoke"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Parent access requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-requests?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-requests"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Request Admin access",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/access-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "access-requests"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scopes\": [\n    \"VIEW\",\n    \"MANAGE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('requestId', envelope.data?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List outgoing access requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/access-requests?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-requests"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve access",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/access-requests/{{requestId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-requests", "{{requestId}}", "approve"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scopes\": [\n    \"VIEW\",\n    \"MANAGE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.grant.id != null) pm.environment.set('grantId', envelope.data?.grant.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decline access",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/access-requests/{{requestId}}/decline",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-requests", "{{requestId}}", "decline"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel access request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/access-requests/{{requestId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-requests", "{{requestId}}", "cancel"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Medications",
+      "item": [
+        {
+          "name": "Activate medication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/medications",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "medications"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample medication\",\n  \"doseInstructions\": \"As prescribed\",\n  \"schedules\": [\n    {\n      \"localTimes\": [\n        \"09:00\",\n        \"21:00\"\n      ],\n      \"timezone\": \"Asia/Kolkata\",\n      \"recurrence\": {\n        \"type\": \"DAILY\"\n      },\n      \"startDate\": \"{{startDate}}\",\n      \"mode\": \"FAMILY_FOLLOWUP\",\n      \"graceMinutes\": 30,\n      \"repeatEnabled\": true,\n      \"followupMemberIds\": [\n        \"{{caregiverMemberId}}\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('medicationId', envelope.data?.id);",
+                  "  if (envelope.data?.schedules?.[0]?.id != null) pm.environment.set('scheduleId', envelope.data?.schedules?.[0]?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List medications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/medications?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "medications"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get medication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit medication",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}},\n  \"name\": \"Updated sample medication\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pause medication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}/pause",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}", "pause"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resume medication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}/resume",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}", "resume"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive medication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}/archive",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}", "archive"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Schedules",
+      "item": [
+        {
+          "name": "Create schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/medications/{{medicationId}}/schedules",
+              "host": ["{{baseUrl}}"],
+              "path": ["medications", "{{medicationId}}", "schedules"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"localTimes\": [\n    \"09:00\",\n    \"21:00\"\n  ],\n  \"timezone\": \"Asia/Kolkata\",\n  \"recurrence\": {\n    \"type\": \"DAILY\"\n  },\n  \"startDate\": \"{{startDate}}\",\n  \"mode\": \"FAMILY_FOLLOWUP\",\n  \"graceMinutes\": 30,\n  \"repeatEnabled\": true,\n  \"followupMemberIds\": [\n    \"{{caregiverMemberId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('scheduleId', envelope.data?.id);",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/schedules?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "schedules"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get schedule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/schedules/{{scheduleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedules", "{{scheduleId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit schedule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedules/{{scheduleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedules", "{{scheduleId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"localTimes\": [\n    \"09:00\",\n    \"21:00\"\n  ],\n  \"timezone\": \"Asia/Kolkata\",\n  \"recurrence\": {\n    \"type\": \"DAILY\"\n  },\n  \"startDate\": \"{{startDate}}\",\n  \"mode\": \"FAMILY_FOLLOWUP\",\n  \"graceMinutes\": 30,\n  \"repeatEnabled\": true,\n  \"followupMemberIds\": [\n    \"{{caregiverMemberId}}\"\n  ],\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pause schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedules/{{scheduleId}}/pause",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedules", "{{scheduleId}}", "pause"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resume schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedules/{{scheduleId}}/resume",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedules", "{{scheduleId}}", "resume"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/schedules/{{scheduleId}}/archive",
+              "host": ["{{baseUrl}}"],
+              "path": ["schedules", "{{scheduleId}}", "archive"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Doses",
+      "item": [
+        {
+          "name": "List doses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/doses?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "doses"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "{{startDate}}",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "{{endDate}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "SCHEDULED",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get dose",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doses/{{doseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["doses", "{{doseId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report or correct a dose",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{requestIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doses/{{doseId}}/responses",
+              "host": ["{{baseUrl}}"],
+              "path": ["doses", "{{doseId}}", "responses"]
+            },
+            "description": "A blank idempotencyKey uses a fresh key. Set an explicit key to replay the exact same request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{expectedVersion}},\n  \"action\": \"{{doseAction}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "pm.variables.set('requestIdempotencyKey', pm.environment.get('idempotencyKey') || pm.variables.replaceIn('{{$guid}}'));",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.version != null) pm.environment.set('expectedVersion', envelope.data?.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboards",
+      "item": [
+        {
+          "name": "Parent dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/dashboard?",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "dashboard"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{startDate}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/dashboard?",
+              "host": ["{{baseUrl}}"],
+              "path": ["workspaces", "{{workspaceId}}", "dashboard"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{startDate}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "item": [
+        {
+          "name": "Parent alert history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/alerts?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "alerts"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/notifications?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "notifications"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark alert read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/notifications/{{alertId}}/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "notifications", "{{alertId}}", "read"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Android devices",
+      "item": [
+        {
+          "name": "Register or update installation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"installationKey\": \"{{installationKey}}\",\n  \"platform\": \"ANDROID\",\n  \"permissionStatus\": \"{{permissionStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'native');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  if (envelope.data?.id != null) pm.environment.set('deviceId', envelope.data?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List installations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/devices?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'native');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate installation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/devices/{{deviceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices", "{{deviceId}}"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'native');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notification preferences",
+      "item": [
+        {
+          "name": "Get preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/notification-preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "notification-preferences"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/notification-preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "notification-preferences"]
+            },
+            "description": "Use an account with the role and consent required by the API catalog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"soundEnabled\": true,\n  \"vibrationEnabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

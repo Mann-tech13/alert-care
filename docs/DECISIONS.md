@@ -43,4 +43,13 @@
 
 ## Proposed implementation defaults requiring verification, not separate user approvals
 
-10-minute automatic repeat; 14-day rolling horizon; three delivery attempts; DST skip nonexistent/earlier ambiguous; same-action response no-op; no management of own schedule even when both Parent/Admin. Confirm these before implementing affected modules. Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention duration and cleanup, detailed key rotation operations, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.
+Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention duration and cleanup, detailed key rotation operations, and session credential details remain unresolved. Privacy retention/erasure/export, exact hosting, Android versions and load limits remain release gates.
+
+## Milestone 5 finalized decisions
+
+- Skip nonexistent local times during daylight-saving transitions. Use the earlier instant when a local time occurs twice.
+- Allow at most three total delivery attempts per installation, including the first attempt, bounded by alert expiry. Definitive permanent failures are terminal.
+- An identical recorded response is a no-op. An eligible opposite response appends an event within the inclusive seven-day correction window.
+- Generate occurrences using a rolling 14-day horizon.
+- An enabled automatic repeat defaults to ten minutes when unspecified and must precede the confirmation deadline.
+- A Parent may never manage their own medication schedule, including when they also hold the Admin role.
