@@ -4,11 +4,11 @@
 **Project:** CareCircle  
 **Repository:** Mann-tech13/alert-care  
 **Product phase:** Phase 1 — MVP  
-**Current milestone:** Milestone 3 — Backend foundation and authentication
+**Current milestone:** Milestone 4 — Family management and consent
 
-**Last verified step:** 3.5.3 — Public authentication, profile, and session management
+**Last verified milestone:** 4 — Family management and parent consent
 
-**Next milestone pending developer instruction:** Milestone 4 — Family management and consent
+**Next milestone pending developer instruction:** Milestone 5 — Medication, scheduling, and dose workflows
 
 **Last updated:** December 13, 2026
 
@@ -25,6 +25,8 @@ The approved `20261213140000_add_session_refresh_token_history` migration was ap
 Step 3.5.2B implements internal Android refresh rotation and historical replay revocation. The login and refresh services share the refresh-digest lock and collision checks. Step 3.5.2C adds current-session logout, owned-session revocation, and the Express cookie-clearing policy. Final verification passed 170 unit, 39 E2E, and 95 PostgreSQL integration tests. Development and production smoke checks confirmed health, development Swagger, the frontend proxy, and public route isolation. Public routes, guards, and CSRF enforcement remain pending. The history migration was neither changed nor reapplied during final verification.
 
 Step 3.5.3 adds authoritative session guards, browser Origin and signed CSRF validation, native Android transport, public OTP, refresh, logout, session management, and profile APIs. The approved `20261213160000_add_refresh_rate_limit_events` migration passed isolated PostgreSQL verification before deployment to development. Both databases report 11 matching migrations and 28 application tables. Existing development users, sessions, and devices were verified unchanged. Final checks passed 171 unit, 35 E2E, and 100 PostgreSQL integration tests, both builds, lint, formatting, Prisma validation and generation, and live health, development Swagger, production Swagger disablement, and frontend proxy smoke checks. The E2E route inventory reflects public auth exposure. The production-only audit still reports three high-severity package records.
+
+Milestone 4 implements authenticated workspace and member management, invitations, verified Parent activation and deactivation, and individual access requests, grants, and consent history. It uses the same 11 migrations and 28 application tables. Final verification passed 171 unit, 35 E2E, and 106 PostgreSQL integration tests. The family HTTP integration suite verifies tenant isolation, the last-Admin race, verified invitation acceptance and rotation, one active Parent across workspaces, individual consent and revocation, and browser CSRF. The change from 39 to 35 authentication E2E cases in Step 3.5.3 replaced five assertions that newly implemented routes were absent with a protected-route assertion. The PostgreSQL HTTP authentication suite verifies the implemented flows and security behavior.
 
 # 1. Instructions for the AI Agent
 

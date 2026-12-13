@@ -4,7 +4,7 @@ import { z } from "zod";
 import { RequestContextStore } from "../../common/context/request-context";
 import { StructuredLogger } from "../../common/logging/structured-logger";
 import { EMAIL_PROVIDER } from "./email.types";
-import type { EmailDeliveryResult, EmailProvider } from "./email.types";
+import type { EmailDeliveryResult, EmailMessage, EmailProvider } from "./email.types";
 import { renderOtpEmail } from "./otp-email.template";
 
 const otpEmailInputSchema = z
@@ -38,19 +38,34 @@ export class EmailService {
     }
 
     const rendered = renderOtpEmail(parsedInput.data);
+    return this.send({
+      recipientEmail: parsedInput.data.recipientEmail,
+      ...rendered,
+      ...(parsedInput.data.idempotencyKey
+        ? { idempotencyKey: parsedInput.data.idempotencyKey }
+        : {}),
+    });
+  }
+
+  async sendInvitation(recipientEmail: string, token: string, invitationId: string): Promise<void> {
+    if (token.length !== 48 || !/^cci1_[A-Za-z0-9_-]{43}$/.test(token)) {
+      throw new TypeError("Invalid invitation credential.");
+    }
+    await this.send({
+      recipientEmail,
+      subject: "Your CareCircle invitation",
+      text: `You were invited to a CareCircle family. Sign in with this email address and enter this invitation code: ${token}\n\nThe code is valid for seven days. If you did not expect this invitation, ignore this message.`,
+      html: `<p>You were invited to a CareCircle family. Sign in with this email address and enter this invitation code:</p><p><strong>${token}</strong></p><p>The code is valid for seven days. If you did not expect this invitation, ignore this message.</p>`,
+      idempotencyKey: invitationId,
+    });
+  }
+
+  private async send(message: EmailMessage): Promise<EmailDeliveryResult> {
     const startedAt = performance.now();
     let result: EmailDeliveryResult;
 
     try {
-      result = await this.provider.send({
-        recipientEmail: parsedInput.data.recipientEmail,
-        subject: rendered.subject,
-        text: rendered.text,
-        html: rendered.html,
-        ...(parsedInput.data.idempotencyKey
-          ? { idempotencyKey: parsedInput.data.idempotencyKey }
-          : {}),
-      });
+      result = await this.provider.send(message);
     } catch {
       result = { outcome: "ambiguous", reason: "provider_error" };
     }

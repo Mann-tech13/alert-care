@@ -307,7 +307,7 @@ Backend logging uses structured JSON. HTTP completion and abort events contain o
 
 ### Email and internal OTP module
 
-The backend exports an injectable `EmailService` backed by Resend in production and a disabled provider in local development unless configured otherwise. `EmailService` remains a provider boundary that renders and sends a supplied six-digit OTP; it does not generate/verify codes, persist challenges, register accounts, enforce rate limits, expose authentication endpoints, or send invitation emails.
+The backend exports an injectable `EmailService` backed by Resend in production and a disabled provider in local development unless configured otherwise. It renders and sends supplied OTP and family invitation credentials. Authentication and invitation services own credential generation, safety checks, and persistence.
 
 The OTP template includes plain-text and HTML bodies with the supplied expiry duration. Automated tests inject a configurable in-memory mock; mock delivery cannot be selected through runtime environment configuration, and tests never call Resend. No live provider request was made during this implementation.
 
@@ -384,6 +384,23 @@ const credentials = (await refreshed.json()).data; // Keep these in memory.
 ```
 
 Serialize Android refresh calls. If a refresh response is lost after commit, sign in again instead of retrying the old credential. Verified local behavior does not replace deployment checks for trusted ingress, HTTPS, production email, signing-key rotation, authentication metadata cleanup, or dependency remediation.
+
+### Testing family membership and consent
+
+Use two or more authenticated accounts. The following examples assume the native authentication flow above and an access credential held in `ACCESS_TOKEN`. Browser writes require the session CSRF proof.
+
+```sh
+curl -H "X-CareCircle-Transport: android" -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" -d '{"name":"My Family"}' \
+  http://localhost:3000/api/v1/workspaces
+
+curl -H "X-CareCircle-Transport: android" -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" -H "Idempotency-Key: create-parent-invite-1" \
+  -d '{"email":"parent@example.com","roles":["PARENT"]}' \
+  http://localhost:3000/api/v1/workspaces/WORKSPACE_ID/invitations
+```
+
+Sign in as the verified invitee and use `POST /api/v1/invitations/accept` with the emailed credential in `token` and a new `Idempotency-Key`. The Admin can then find the Parent ID in `GET /api/v1/workspaces/WORKSPACE_ID/parents` and submit `{"scopes":["VIEW"]}` to `POST /api/v1/parents/PARENT_ID/access-requests`. Sign in as the Parent, retrieve the request ID, and approve that same scope with `POST /api/v1/access-requests/REQUEST_ID/approve`. The Admin can now read `GET /api/v1/parents/PARENT_ID`. As the Parent, revoke the grant and repeat the Admin read to verify access is denied. Use mock delivery and the isolated PostgreSQL test harness for automated runs.
 
 ### Swagger and OpenAPI
 

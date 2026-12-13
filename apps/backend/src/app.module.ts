@@ -10,6 +10,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { createGlobalValidationPipe } from "./common/pipes/global-validation.pipe";
 import { EmailModule } from "./modules/email/email.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { FamiliesModule } from "./modules/families/families.module";
 
 const backendEnvPath =
   process.cwd().endsWith("apps\\backend") || process.cwd().endsWith("apps/backend")
@@ -28,6 +29,7 @@ const backendEnvPath =
     HealthModule,
     EmailModule,
     AuthModule,
+    FamiliesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

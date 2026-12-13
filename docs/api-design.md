@@ -24,7 +24,9 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 | POST /workspaces                           | Session          | name → workspace + Admin membership                                              |
 | GET /workspaces                            | Session          | accessible workspace list                                                        |
 | GET /workspaces/:id                        | Member           | workspace details                                                                |
+| PATCH /workspaces/:id                      | A                | update family name                                                               |
 | GET /workspaces/:id/members                | Member           | minimal identity, roles, membership                                              |
+| GET /workspaces/:id/members/:memberId      | Member           | minimal active member identity and roles                                         |
 | PATCH /workspaces/:id/members/:memberId    | A                | roles[] → membership; last Admin guard                                           |
 | DELETE /workspaces/:id/members/:memberId   | A/self           | remove/leave, deactivate Parent as needed                                        |
 | GET /workspaces/:id/invitations            | A                | list statuses                                                                    |
@@ -43,10 +45,12 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 | DELETE /parents/:id/access-grants/:grantId | P                | revoke                                                                           |
 | GET /parents/:id/consent                   | P                | consent history/current grants                                                   |
 | POST /parents/:id/consent/revoke           | P                | revoke all sharing                                                               |
-| POST /parents/:id/access-requests          | eligible member  | scopes → pending (parent roster identity only)                                   |
-| GET /parents/:id/access-requests           | P                | requests                                                                         |
+| POST /parents/:id/access-requests          | A                | scopes → pending (parent roster identity only)                                   |
+| GET /parents/:id/access-requests           | P/requester      | incoming to own profile or own outgoing requests for the profile                 |
+| GET /access-requests                       | Session          | own outgoing requests                                                            |
 | POST /access-requests/:id/approve          | P                | scopes subset → grant                                                            |
 | POST /access-requests/:id/decline          | P                | decision                                                                         |
+| POST /access-requests/:id/cancel           | requester        | cancel own pending request                                                       |
 | POST /parents/:id/medications              | M                | atomic medication and schedules → 201                                            |
 | GET /parents/:id/medications               | V                | status filters/list                                                              |
 | GET /medications/:id                       | V                | medication details and schedules                                                 |
@@ -109,6 +113,14 @@ Web login sends the credential exclusively through the host-only HttpOnly cookie
 Android refresh uses the native transport and accepts only `{ "refreshToken": "ccr1_…" }`. Replacement credentials return after commit. The original absolute deadline is preserved. The independent IP limit is 60 submissions per rolling 15 minutes with `429 RATE_LIMITED` and `Retry-After`. Unknown, expired, revoked, and replayed credentials share a generic authentication rejection.
 
 Logout and owned-session revocation return 204 after the database commits. Web logout clears the cookie, and an already revoked credential receives 401. Unknown and inaccessible remote targets share 404. The session listing defaults to 20 results, accepts a limit of 1–100 and an owner-bound opaque cursor, and includes a current-session flag. Account profile updates accept only `displayName`, including null to clear it.
+
+### Milestone 4 family and consent contracts
+
+The workspace, invitation, Parent roster, access request, grant, and consent routes in the catalog are implemented. Collections use cursor pagination with a default of 20 and maximum of 100. Cursors are checked against the authorized collection. Naming updates accept only `name`. Membership updates accept a nonempty array of distinct workspace roles. Members can leave by deleting their own active membership.
+
+Invitations expire after seven days. Create, accept, and resend require an `Idempotency-Key`. Resend rotates the emailed credential. Preview, acceptance, and decline accept it in the JSON body and require a matching verified account. Responses never include the emailed credential or digest. An idempotent replay returns the existing resource under current authorization and sends no extra email. Email is attempted after commit. Pending invitation status is independent of delivery, and an Admin can explicitly resend.
+
+An active workspace member can see the minimal Parent roster. Parent detail requires ownership or an active individual VIEW grant. Admins submit access requests, and a Parent can directly grant eligible Caregivers access. Parents can approve a subset of requested scopes, decline, update grants, or revoke sharing. Consent history is available to the owning active Parent and is preserved in storage after deactivation.
 
 ## Critical DTO examples
 
