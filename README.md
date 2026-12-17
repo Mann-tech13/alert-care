@@ -283,9 +283,11 @@ The frontend runs at `http://localhost:5173`; the backend runs at `http://localh
 
 Open `http://localhost:5173/sign-in` for the email-code workflow. WEB authentication uses the same-origin Vite proxy and requires the backend OTP and CSRF keys and an enabled email provider. The isolated mock-provider workflow verifies sign-in without sending real email. See the [frontend architecture](docs/FRONTEND_ARCHITECTURE.md#web-authentication-and-onboarding) for routes, session behavior, and account settings.
 
+After sign-in, use **Family setup** to create, join, or open a family. The active family and role selectors use your current memberships. Admins can manage members and send personal invitations. Invitees sign in with the invited address and paste the token from the email. Parents manage individual permissions and consent history from their Parent profile. See the [family and consent route inventory](docs/FRONTEND_ARCHITECTURE.md#web-family-workspaces-and-consent).
+
 ### Verify frontend/backend connectivity
 
-Start both applications with `npm run dev`, then open `http://localhost:5173`. The placeholder page checks `GET /api/v1/health` and shows one of these states:
+Start both applications with `npm run dev`, then open `http://localhost:5173`. The welcome page checks `GET /api/v1/health` and shows one of these states:
 
 - **Checking connection**
 - **Backend connected**

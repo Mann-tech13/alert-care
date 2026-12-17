@@ -61,12 +61,14 @@ export function RoleLayout({
   roles,
   linkFor,
   children,
+  switchers,
 }: {
   role: Role;
   workspace: string;
   roles: readonly Role[];
   linkFor: (tab: string) => string;
   children: ReactNode;
+  switchers?: ReactNode;
 }) {
   const tabs = roleTabs[role];
   return (
@@ -76,16 +78,18 @@ export function RoleLayout({
       </a>
       <header className="app-header">
         <Brand />
-        <div className="context-labels">
-          <span className="context-pill" title="Current workspace">
-            {workspace}
-            <ChevronDown aria-hidden="true" size={14} />
-          </span>
-          <span className="context-pill" title="Current role">
-            {role}
-            {roles.length > 1 && <ChevronDown aria-hidden="true" size={14} />}
-          </span>
-        </div>
+        {switchers ?? (
+          <div className="context-labels">
+            <span className="context-pill" title="Current workspace">
+              {workspace}
+              <ChevronDown aria-hidden="true" size={14} />
+            </span>
+            <span className="context-pill" title="Current role">
+              {role}
+              {roles.length > 1 && <ChevronDown aria-hidden="true" size={14} />}
+            </span>
+          </div>
+        )}
         <NavLink
           className="button button-ghost icon-button"
           aria-label="Notifications"

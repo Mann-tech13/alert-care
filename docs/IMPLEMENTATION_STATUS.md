@@ -3,7 +3,7 @@
 ## Executive summary
 
 - **Last updated** — December 18, 2026
-- **Current phase** — Phase 1 MVP, Step 6.2 WEB authentication and onboarding
+- **Current phase** — Phase 1 MVP, Step 6.3 WEB family management and consent
 - **Repository** — `Mann-tech13/alert-care`
 
 CareCircle helps families coordinate medication reminders. Parents control medical sharing and report their own doses.
@@ -13,7 +13,7 @@ CareCircle helps families coordinate medication reminders. Parents control medic
 | Backend implementation          | All five functional backend milestones are complete.                                                                                              |
 | Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                                             |
 | Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                                       |
-| Web frontend                    | Step 6.2 WEB authentication is implemented and locally verified. Family creation, invitation acceptance, and consent await Step 6.3.              |
+| Web frontend                    | WEB authentication, family onboarding, workspace and role switching, invitations, Parent profiles, and individual consent are implemented.        |
 | Android client                  | The backend supports Android authentication, installations, and push dispatch. Android application features and device acceptance remain pending. |
 
 The [PRD](prd.md) and [finalized decisions](DECISIONS.md) govern product scope. Repository instructions, local setup, API contracts, and the developer walkthrough are maintained in [AGENTS.md](../AGENTS.md), [README.md](../README.md), [API design](api-design.md), and [Backend handover](BACKEND_HANDOVER.md).
@@ -101,11 +101,21 @@ Step 6.1 passed 21 frontend tests and all 319 backend regression tests. Both bui
 
 ## Step 6.2 — WEB authentication and onboarding
 
-Implemented WEB email OTP sign-in, authoritative session bootstrap and reload, both CSRF proof purposes, protected routing, profile editing, owned-session management, and sign-out. The authenticated family entry lists actual workspace memberships and all eligible roles. Family creation, invitation acceptance, consent, and role switching await Step 6.3.
+Implemented WEB email OTP sign-in, authoritative session bootstrap and reload, both CSRF proof purposes, protected routing, profile editing, owned-session management, and sign-out. The authenticated family entry lists actual workspace memberships and all eligible roles.
 
 Local verification passed 39 frontend tests and all 319 backend regression tests. Builds, frontend type checking, lint, formatting, and production showcase exclusion passed.
 
 Connected Chrome verification used the actual API, mock email, and isolated PostgreSQL records. It confirmed cookie issuance, CSRF-protected changes, session restoration and revocation, logout, and separate-account sign-in. All 319 backend regression tests passed. Database snapshots matched, and both local databases retained 11 matching migrations and 28 application tables. See [frontend architecture](FRONTEND_ARCHITECTURE.md) and [visual verification](design/verification/6.2/README.md).
+
+## Step 6.3 — WEB family management and consent
+
+Implemented family creation and selection, workspace and role switching, renaming, member roles and departure, verified-email invitations, and Parent profile entry points. The Parent roster uses the minimal membership response. Parent details require ownership or VIEW consent. Admins can submit and cancel individual requests. Parents can approve an eligible subset, decline, grant or edit access, revoke individual or all access, and see consent history.
+
+Family requests use the existing WEB session, CSRF proof, and cursor pagination. Invitation operations use idempotency keys where required. Protected reads are scoped by account, workspace, role, and resource, with refetch on focus and cache eviction on context change. Invitation entry accepts the token provided by the email and supports an in-memory link handoff.
+
+Local connected browser acceptance passed with mock email and isolated PostgreSQL fixtures. Both local databases retained matching migration checksums, and data snapshots matched before and after verification. Step 6.3 required no backend, migration, or dependency changes. [Route and API inventory](FRONTEND_ARCHITECTURE.md#web-family-workspaces-and-consent) · [Browser and visual verification](design/verification/6.3/README.md)
+
+Step 6.3 passed 56 frontend automated tests and all 319 backend regression tests. The dependency audit recorded 19 moderate and three high findings overall, including three production findings for one advisory. Vite reported a large initial JavaScript chunk, and PostgreSQL integration tests reported the existing driver deprecation warning.
 
 ## Final local acceptance
 
@@ -132,6 +142,6 @@ Use the [handover guide and API inventory](BACKEND_HANDOVER.md), [Postman collec
 - **Live delivery — NOT VERIFIED.** Mock email and push acceptance passed. Local acceptance made no live Resend or Firebase calls. Provider acceptance, test inbox receipt, actual Android delivery, and Android channel behavior must each be checked with authorized credentials and devices. An ambiguous push may result in a duplicate notification.
 - **Dependencies and driver.** The acceptance audit recorded 19 moderate and 3 high findings overall. Its production tree reported three high records for one Effect advisory through Prisma and `@prisma/config`. No direct use of the affected decoder was found in CareCircle HTTP handlers. Validate a compatible Prisma update before release. The installed PostgreSQL driver queued concurrent calls originating inside Prisma's transaction interpreter during acceptance. Compatibility with `pg` 9 remains open. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
 - **Operations and privacy.** Validate the deployed HTTPS proxy topology and trusted IP configuration. Establish secret rotation, authentication metadata cleanup and retention, data privacy and deletion procedures, backup and restore verification, and pilot load and reliability checks. Keep active rate windows and refresh replay records intact through their required deadlines.
-- **Development gate.** Step 6.2 is complete. Step 6.3 requires separate approval. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
+- **Development gate.** Step 6.4 Admin Experience and Medication Management awaits explicit instruction. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
 
 At the start of this documentation update, committed backend acceptance was present at `13ad74f` and `master` was aligned with `origin/master`.

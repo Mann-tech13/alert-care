@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
+﻿import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Mail, Users } from "lucide-react";
@@ -191,56 +191,13 @@ function WorkspaceChoices({ userId }: { userId: string }) {
   );
 }
 
-export function PendingEntry({ kind }: { kind: "create" | "join" | "workspace" | "area" }) {
-  const auth = useAuth();
-  const location = useLocation();
-  const { workspaceId, area } = useParams();
-  if (location.search || location.hash) return <Navigate replace to={location.pathname} />;
-  if (auth.state.status !== "authenticated") return null;
-  const membership = auth.state.profile.memberships.find(
-    (member) => member.workspaceId === workspaceId,
-  );
-  const role = area === "admin" ? "ADMIN" : area === "caregiver" ? "CAREGIVER" : null;
-  if (
-    (workspaceId && !membership) ||
-    (role && !membership?.roles.includes(role)) ||
-    (location.pathname === "/parent/today" && !auth.state.profile.activeParentId)
-  )
-    return (
-      <>
-        <PageHeader
-          title="Access unavailable"
-          description="This area is outside your current family membership or role."
-        />
-        <Link className="button button-secondary" to="/onboarding/family">
-          Back to family setup
-        </Link>
-      </>
-    );
-  const content = {
-    create: ["Create a family space", "Family creation opens in Step 6.3."],
-    join: [
-      "Join an existing family",
-      "Invitation acceptance opens in Step 6.3. Keep the original email link to continue when it is available.",
-    ],
-    workspace: [
-      "Family workspace",
-      "Your membership is active. Workspace features open in a later step.",
-    ],
-    area: ["CareCircle workspace", "This area opens when its feature is available."],
-  }[kind];
+export function PendingEntry() {
   return (
     <>
-      <PageHeader title={content[0]} description={content[1]} />
-      {membership && (
-        <div className="cluster">
-          {membership.roles.map((item) => (
-            <Badge key={item} tone="info">
-              {labels[item]}
-            </Badge>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="CareCircle workspace"
+        description="This area opens when its feature is available."
+      />
       <Link className="button button-secondary" to="/onboarding/family">
         Back to family setup
       </Link>

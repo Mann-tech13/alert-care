@@ -1,4 +1,5 @@
-const workspace = /^\/workspaces\/[a-zA-Z0-9_-]+(?:\/(?:admin|caregiver|family|schedules))?$/;
+const workspace =
+  /^\/workspaces\/[a-zA-Z0-9_-]+(?:\/(?:admin|caregiver|family(?:\/(?:members\/[a-zA-Z0-9_-]+|invitations(?:\/[a-zA-Z0-9_-]+)?))?|schedules|today|history|alerts|my-parent|access-requests|parents(?:\/[a-zA-Z0-9_-]+(?:\/access)?)?))?$/;
 const routes = new Set([
   "/onboarding/family",
   "/onboarding/family/create",

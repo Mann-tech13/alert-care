@@ -20,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [proofs] = useState(createProofStore);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [invitation, setInvitation] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   const [logoutUnconfirmed, setLogoutUnconfirmed] = useState(false);
   const identity = useRef<string | null>(null);
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signal.throwIfAborted();
     const next = profile?.user.id ?? null;
     if (identity.current !== next) {
+      if (identity.current) setInvitation(null);
       if (identity.current && !next) setExpired(true);
       identity.current = next;
       abortPending();
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     abortPending();
     proofs.clear();
     setChallenge(null);
+    setInvitation(null);
     setExpired(true);
     identity.current = null;
     await client.cancelQueries({ queryKey: sessionKey });
@@ -158,6 +161,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         challenge,
+        invitation,
+        setInvitation,
         clearChallenge: () => setChallenge(null),
         refresh,
         requestCode,

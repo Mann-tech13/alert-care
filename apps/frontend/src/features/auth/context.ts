@@ -11,6 +11,8 @@ export type AuthState =
 export type AuthActions = {
   state: AuthState;
   challenge: Challenge | null;
+  invitation: string | null;
+  setInvitation: (token: string | null) => void;
   clearChallenge: () => void;
   refresh: () => Promise<Profile | null>;
   requestCode: (email: string) => Promise<void>;
