@@ -1,78 +1,50 @@
-import { useEffect, useState } from "react";
+﻿import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, HeartHandshake, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { keys } from "../app/query";
+import { PublicLayout } from "../components/layout/shells";
+import { StatusIndicator } from "../components/ui/display";
+import { Button } from "../components/ui/actions";
 import { getBackendHealth } from "../services/health.service";
 
-type ConnectionState =
-  { status: "checking" } | { status: "connected" } | { status: "unavailable"; message: string };
-
 export default function HomePage() {
-  const [connection, setConnection] = useState<ConnectionState>({ status: "checking" });
-  const [retryCount, setRetryCount] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function checkBackend() {
-      try {
-        await getBackendHealth(controller.signal);
-        if (!controller.signal.aborted) {
-          setConnection({ status: "connected" });
-        }
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (error instanceof Error && error.name === "BackendHttpError") {
-          setConnection({
-            status: "unavailable",
-            message: error.message,
-          });
-        } else {
-          setConnection({
-            status: "unavailable",
-            message: "Network connection to the backend failed",
-          });
-        }
-      }
-    }
-
-    void checkBackend();
-    return () => controller.abort();
-  }, [retryCount]);
-
+  const health = useQuery({
+    queryKey: keys.public("health"),
+    queryFn: ({ signal }) => getBackendHealth(signal),
+  });
   return (
-    <main className="page-shell">
-      <section className="welcome-panel" aria-labelledby="welcome-title">
-        <div className="brand-mark" aria-hidden="true">
-          <span />
-        </div>
-        <h1 id="welcome-title">CareCircle</h1>
-        <p>A little reminder. A lot of care.</p>
-        <div className="connection-status" role="status" aria-live="polite">
-          {connection.status === "checking" && (
-            <span className="connection-badge checking">Checking connection</span>
-          )}
-          {connection.status === "connected" && (
-            <span className="connection-badge connected">Backend connected</span>
-          )}
-          {connection.status === "unavailable" && (
-            <>
-              <span className="connection-badge unavailable">Backend unavailable</span>
-              <span className="connection-message">{connection.message}</span>
-              <button
-                type="button"
-                className="retry-button"
-                onClick={() => {
-                  setConnection({ status: "checking" });
-                  setRetryCount((count) => count + 1);
-                }}
-              >
-                Retry
-              </button>
-            </>
-          )}
-        </div>
-      </section>
-    </main>
+    <PublicLayout>
+      <div className="welcome-illustration" aria-hidden="true">
+        <HeartHandshake size={56} />
+      </div>
+      <div className="welcome-copy">
+        <h1>
+          A little reminder.
+          <br />A lot of care.
+        </h1>
+        <p>Coordinate medication reminders and stay connected with your family.</p>
+      </div>
+      <Link className="button button-primary full-width" to="/sign-in">
+        Get started <ArrowRight size={20} aria-hidden="true" />
+      </Link>
+      <div className="connection" aria-live="polite">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <StatusIndicator
+          label={
+            health.isPending
+              ? "Checking connection"
+              : health.isError
+                ? "Backend unavailable"
+                : "Backend connected"
+          }
+          tone={health.isPending ? "info" : health.isError ? "error" : "success"}
+        />
+        {health.isError && (
+          <Button variant="ghost" onClick={() => void health.refetch()} loading={health.isFetching}>
+            Retry
+          </Button>
+        )}
+      </div>
+    </PublicLayout>
   );
 }

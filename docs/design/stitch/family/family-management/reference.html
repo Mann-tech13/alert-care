@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#faf9ff;}body{overscroll-behavior:none;font-family:Inter,sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-error": "#ffffff", "tertiary-fixed-dim": "#ffb95f", "secondary-container": "#93f5d7", "on-tertiary-fixed-variant": "#653e00", "surface-variant": "#d9e2ff", "tertiary-fixed": "#ffddb8", "on-primary-fixed": "#08006c", "inverse-on-surface": "#edf0ff", "error-container": "#ffdad6", "secondary-fixed-dim": "#77d8bb", "surface-dim": "#d0daf7", "surface": "#faf9ff", "on-secondary-fixed": "#002018", "on-secondary-container": "#00725c", "on-tertiary-fixed": "#2a1700", "on-primary-fixed-variant": "#2f2bc1", "on-surface-variant": "#464555", "primary": "#4140d1", "on-primary-container": "#f5f2ff", "on-tertiary": "#ffffff", "on-surface": "#111b31", "on-background": "#111b31", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#005140", "primary-fixed": "#e1dfff", "primary-fixed-dim": "#c1c1ff", "outline-variant": "#c7c4d7", "background": "#faf9ff", "surface-container-low": "#f1f3ff", "inverse-surface": "#263047", "on-tertiary-container": "#fff1e4", "tertiary": "#7b4c00", "outline": "#767586", "primary-container": "#5b5ceb", "on-secondary": "#ffffff", "error": "#ba1a1a", "surface-container": "#e9edff", "on-error-container": "#93000a", "surface-bright": "#faf9ff", "surface-container-highest": "#d9e2ff", "secondary": "#006b56", "inverse-primary": "#c1c1ff", "surface-container-lowest": "#ffffff", "secondary-fixed": "#93f5d7", "surface-container-high": "#e1e8ff", "tertiary-container": "#9c6201", "surface-tint": "#4949d9" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-lg": "1rem", "space-xs": "0.25rem", "space-md": "0.75rem", "gutter": "1rem", "space-xl": "1.25rem", "margin": "1.25rem" }, "fontFamily": { "label-sm": ["Inter"], "headline-md": ["Inter"], "title-md": ["Inter"], "headline-sm": ["Inter"], "label-md": ["Inter"], "display-lg": ["Inter"], "body-md": ["Inter"], "label-lg": ["Inter"], "headline-lg": ["Inter"], "body-lg": ["Inter"], "title-sm": ["Inter"], "body-sm": ["Inter"] }, "fontSize": { "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "title-md": ["17px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }], "headline-sm": ["19px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }], "label-lg": ["15px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "600" }], "headline-lg": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "body-lg": ["17px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }], "title-sm": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><img alt="CareCircle Logo" class="h-7 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAGR-gx38gjcUcBsIr-f1voi-YgtlIlFMjkvdYi6BhLX5GJPZL6xPSaDANcHLzIHooneo_jwuBzP9nJOVI7NipX4HdPox3eoVGR4XDxsV_VnTlbcWw3DY8-FvRQgQ8I2f1tenw0T-wxAj9B5OKo-O9SO8kMbP1LHzZJvDKjsGuNhyIkTN03WCsrBAzs9C0Wfpqf2VgLHDfQp_aJRJU4q8xS-X9FZzRcXjdyt3qoicRTUQ"/><button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors"><span class="text-label-md font-label-md text-on-surface font-semibold">Shah Family</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span></button></div><div class="flex items-center gap-2"><button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error ring-2 ring-surface"></span></button></div></div></header><main class="flex-1 flex flex-col relative w-full pt-14 pb-24 bg-surface px-margin"><div class="flex flex-col w-full pb-8">
+<!-- Title & Scope Header -->
+<div class="pt-2 pb-4">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Your family</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Manage the people connected to your family space.</p>
+</div>
+<!-- Family Overview Summary Bar -->
+<div class="w-full bg-surface-container-low rounded-xl px-space-lg py- space-md flex items-center justify-between mb-space-xl">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: 'FILL' 1;">diversity_3</span>
+<span class="font-label-md text-label-md text-on-surface truncate">5 family members · 1 pending invitation</span>
+</div>
+<div class="flex items-center">
+<span class="inline-flex h-2 w-2 rounded-full bg-secondary"></span>
+</div>
+</div>
+<!-- Primary Action: Invite Member CTA -->
+<div class="mb-space-xl">
+<button class="w-full h-14 bg-primary-container hover:bg-primary active:scale-[0.99] transition-all rounded-xl text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-sm shadow-sm" id="inviteBtn">
+<span class="material-symbols-outlined text-[22px]">person_add</span>
+<span>Invite member</span>
+</button>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center mt-space-xs">Invitees will receive a link to connect and choose permissions.</p>
+</div>
+<!-- Active Members Section -->
+<section class="flex flex-col gap-space-md mb-space-xl">
+<div class="flex items-center justify-between px-space-xs">
+<h2 class="font-title-md text-title-md text-on-surface">Family members</h2>
+<span class="bg-surface-container px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-on-surface-variant">4 active</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Member 1: Priya Shah (You) -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex items-center justify-between transition-colors active:bg-surface-container-low" role="button" tabindex="0">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="font-label-lg text-label-lg text-primary">PS</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-title-sm text-title-sm text-on-surface truncate">Priya Shah</span>
+<span class="bg-primary-fixed-dim/40 text-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">You</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0 ml-2">chevron_right</span>
+</div>
+<!-- Member 2: Ramesh Shah -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex items-center justify-between transition-colors active:bg-surface-container-low" role="button" tabindex="0">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-secondary-container/40 flex items-center justify-center shrink-0">
+<span class="font-label-lg text-label-lg text-secondary">RS</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface truncate">Ramesh Shah</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Parent</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="inline-flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="h-1.5 w-1.5 rounded-full bg-secondary"></span>
+                Active
+              </span>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0 ml-2">chevron_right</span>
+</div>
+<!-- Member 3: Sunita Shah -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex items-center justify-between transition-colors active:bg-surface-container-low" role="button" tabindex="0">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="font-label-lg text-label-lg text-on-surface-variant">SS</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface truncate">Sunita Shah</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Parent</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="inline-flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="h-1.5 w-1.5 rounded-full bg-secondary"></span>
+                Active
+              </span>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0 ml-2">chevron_right</span>
+</div>
+<!-- Member 4: Amit Shah -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex items-center justify-between transition-colors active:bg-surface-container-low" role="button" tabindex="0">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="font-label-lg text-label-lg text-tertiary">AS</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface truncate">Amit Shah</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Admin, Caregiver</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="inline-flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="h-1.5 w-1.5 rounded-full bg-secondary"></span>
+                Active
+              </span>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0 ml-2">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Pending Invitations Section -->
+<section class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between px-space-xs">
+<h2 class="font-title-md text-title-md text-on-surface">Pending invitations</h2>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">1</span>
+</div>
+<!-- Pending Card: Neha Shah -->
+<div class="w-full bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center shrink-0 text-on-surface-variant font-label-lg text-label-lg">
+<span>NS</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface truncate">Neha Shah</span>
+<span class="bg-tertiary-fixed-dim/30 text-tertiary font-label-sm text-label-sm px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">schedule</span>
+                Pending
+              </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 truncate">Email invitation sent · Caregiver role</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t-0 bg-surface-container-low/50 -mx-space-lg -mb-space-lg px-space-lg py-space-md rounded-b-2xl">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sent yesterday</span>
+<div class="flex items-center gap-space-md">
+<button class="font-label-md text-label-md text-primary hover:text-on-primary-fixed-variant active:scale-95 transition-all" id="resendBtn">Resend</button>
+<span class="text-outline-variant text-[14px]">|</span>
+<button class="font-label-md text-label-md text-on-surface hover:text-primary active:scale-95 transition-all flex items-center gap-0.5" id="viewInviteBtn">
+<span>Details</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Slide-over Notification Toast -->
+<div class="fixed bottom-20 left-4 right-4 bg-inverse-surface text-inverse-on-surface px-space-lg py-space-md rounded-xl shadow-lg flex items-center justify-between transition-opacity duration-300 opacity-0 pointer-events-none z-50" id="toast">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-secondary-fixed">check_circle</span>
+<span class="font-body-md text-body-md" id="toastMessage">Invitation link copied!</span>
+</div>
+<button class="text-inverse-on-surface p-1" id="toastClose">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<script>
+  (function() {
+    const inviteBtn = document.getElementById('inviteBtn');
+    const resendBtn = document.getElementById('resendBtn');
+    const viewInviteBtn = document.getElementById('viewInviteBtn');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+    const toastClose = document.getElementById('toastClose');
+    let toastTimeout;
+
+    function showToast(msg) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastMessage.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      toastTimeout = setTimeout(() => {
+        hideToast();
+      }, 3500);
+    }
+
+    function hideToast() {
+      toast.classList.remove('opacity-100');
+      toast.classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    if (toastClose) {
+      toastClose.addEventListener('click', hideToast);
+    }
+
+    if (inviteBtn) {
+      inviteBtn.addEventListener('click', function() {
+        showToast('Invite sheet opened');
+      });
+    }
+
+    if (resendBtn) {
+      resendBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        showToast('New invite email sent to Neha Shah');
+      });
+    }
+
+    if (viewInviteBtn) {
+      viewInviteBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        showToast('Opening invitation status');
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-semibold"><div class="flex items-center justify-around h-16 px-space-sm"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="admin-dashboard" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="text-label-sm font-label-sm mt-space-xs">Home</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="medication-schedule" href="#"><span class="material-symbols-outlined text-[24px]">calendar_today</span><span class="text-label-sm font-label-sm mt-space-xs">Schedule</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] transition-colors text-primary font-semibold" data-path="family-management" href="#"><span class="material-symbols-outlined text-[24px]">group</span><span class="text-label-sm font-label-sm mt-space-xs">Family</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[24px]">settings</span><span class="text-label-sm font-label-sm mt-space-xs">Settings</span></a></div></nav>
+</body></html>

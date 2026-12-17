@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-lowest": "#ffffff", "on-primary": "#ffffff", "on-tertiary-fixed": "#2a1700", "on-primary-fixed-variant": "#2f2bc1", "secondary-container": "#93f5d7", "surface-variant": "#d9e2ff", "on-tertiary-container": "#fff1e4", "surface-container": "#e9edff", "secondary-fixed-dim": "#77d8bb", "on-surface": "#111b31", "on-secondary": "#ffffff", "inverse-on-surface": "#edf0ff", "on-secondary-fixed": "#002018", "surface-dim": "#d0daf7", "primary": "#4140d1", "primary-fixed-dim": "#c1c1ff", "surface-container-highest": "#d9e2ff", "outline": "#767586", "secondary-fixed": "#93f5d7", "tertiary-container": "#9c6201", "on-surface-variant": "#464555", "inverse-primary": "#c1c1ff", "error": "#ba1a1a", "on-tertiary": "#ffffff", "tertiary-fixed-dim": "#ffb95f", "tertiary-fixed": "#ffddb8", "on-primary-container": "#f5f2ff", "surface-bright": "#faf9ff", "primary-fixed": "#e1dfff", "inverse-surface": "#263047", "tertiary": "#7b4c00", "on-secondary-container": "#00725c", "on-error": "#ffffff", "secondary": "#006b56", "on-tertiary-fixed-variant": "#653e00", "surface-tint": "#4949d9", "on-secondary-fixed-variant": "#005140", "outline-variant": "#c7c4d7", "on-error-container": "#93000a", "surface": "#faf9ff", "surface-container-high": "#e1e8ff", "error-container": "#ffdad6", "surface-container-low": "#f1f3ff", "background": "#faf9ff", "on-background": "#111b31", "on-primary-fixed": "#08006c", "primary-container": "#5b5ceb" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-md": "0.75rem", "space-xs": "0.25rem", "space-lg": "1rem", "gutter": "1rem", "margin": "1.25rem", "space-xl": "1.25rem" }, "fontFamily": { "label-md": ["Inter"], "title-sm": ["Inter"], "title-md": ["Inter"], "body-md": ["Inter"], "headline-lg": ["Inter"], "headline-sm": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "headline-md": ["Inter"], "label-lg": ["Inter"] }, "fontSize": { "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }], "title-sm": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }], "title-md": ["17px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }], "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }], "headline-lg": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["19px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }], "body-lg": ["17px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "label-lg": ["15px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "600" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; min-height: 100%; } body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased font-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs min-w-0"><button aria-label="Go back" class="w-12 h-12 flex items-center justify-center text-on-surface hover:text-primary transition-colors shrink-0" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Circle Member Profile</h1></div><div class="flex items-center shrink-0 pr-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full px-margin pt-16 pb-safe bg-surface"><div class="flex flex-col w-full pb-8">
+<!-- Subtle Ambient Glow -->
+<div class="w-full flex flex-col gap-space-lg">
+<!-- 1. Device Status Card -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant tracking-wider uppercase px-space-xs">Push Notifications</span>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/40 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">notifications_active</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<div class="flex items-center gap-space-xs">
+<h2 class="font-title-md text-title-md text-on-surface truncate">Notifications enabled</h2>
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">CareCircle can send reminders to this Android device.</p>
+</div>
+</div>
+<button class="w-full min-h-[48px] px-space-md py-space-sm bg-surface-container-low hover:bg-surface-container active:scale-[0.99] transition-all rounded-lg flex items-center justify-between text-primary group" type="button">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-primary">settings_applications</span>
+<span class="font-label-md text-label-md text-primary font-medium">Open device settings</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary transition-transform group-hover:translate-x-0.5">open_in_new</span>
+</button>
+</div>
+</div>
+<!-- 2. Notification Preferences Section -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant tracking-wider uppercase px-space-xs">Reminder Preferences</span>
+<div class="flex flex-col gap-space-sm">
+<!-- Card 1: Medication reminders -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex items-center justify-between gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">pill</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1 pr-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface">Medication reminders</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Receive reminders for your scheduled medication.</p>
+</div>
+<!-- Accessible Switch Component -->
+<button aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full p-1 bg-primary-container transition-colors duration-200 ease-in-out focus:outline-none" data-toggle="medication" role="switch" type="button">
+<span class="sr-only">Toggle medication reminders</span>
+<span class="toggle-knob pointer-events-none inline-block h-6 w-6 transform translate-x-6 rounded-full bg-on-primary shadow-sm transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Card 2: Repeat reminders -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex items-center justify-between gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">update</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1 pr-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface">Repeat reminders</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Receive another reminder when confirmation is requested.</p>
+</div>
+<!-- Accessible Switch Component -->
+<button aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full p-1 bg-primary-container transition-colors duration-200 ease-in-out focus:outline-none" data-toggle="repeat" role="switch" type="button">
+<span class="sr-only">Toggle repeat reminders</span>
+<span class="toggle-knob pointer-events-none inline-block h-6 w-6 transform translate-x-6 rounded-full bg-on-primary shadow-sm transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Card 3: Family follow-up notice (Informational) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">shield_person</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<div class="flex items-center justify-between gap-space-xs flex-wrap">
+<span class="font-title-sm text-title-sm text-on-surface">Family follow-up reminders</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Active on 1 schedule
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Authorized family members will be notified if a reminder remains unconfirmed past the grace period according to your schedule.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. Device Information Card -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant tracking-wider uppercase px-space-xs">This Device</span>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container text-on-surface flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">smartphone</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<div class="flex items-center gap-space-sm">
+<span class="font-title-sm text-title-sm text-on-surface">Android phone</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/50 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">done</span>
+                Active
+              </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Registered with CareCircle</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-low rounded-lg p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Last connected</span>
+<span class="font-label-md text-label-md text-on-surface">Today, 9:05 AM</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Push dispatch status</span>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary-container/30 px-2 py-0.5 rounded">Server active</span>
+</div>
+<div class="pt-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-relaxed">Best-effort server dispatch active for background delivery.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Notification Explanation Card -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">info</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed flex-1">
+        Reminders depend on device settings, internet connectivity, and notification services. Delivery at an exact time cannot be guaranteed.
+      </p>
+</div>
+<!-- 5. Troubleshooting Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<button aria-expanded="false" class="w-full min-h-[56px] p-space-lg flex items-center justify-between gap-space-md text-left transition-colors hover:bg-surface-container-lowest/80 active:bg-surface-container-low" id="troubleshoot-toggle" type="button">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">help_center</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface">Not receiving reminders?</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Check battery optimization &amp; channels</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[22px] transition-transform duration-200" id="troubleshoot-chevron">expand_more</span>
+</button>
+<!-- Expandable Steps Container -->
+<div class="hidden px-space-lg pb-space-lg flex flex-col gap-space-md" id="troubleshoot-details">
+<div class="h-px w-full bg-surface-container"></div>
+<div class="flex flex-col gap-space-md pt-space-xs">
+<!-- Step 1 -->
+<div class="flex items-start gap-space-md">
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm flex items-center justify-center shrink-0 mt-0.5">
+              1
+            </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Android notification permissions</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Ensure CareCircle has notification access enabled in system app permissions.</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex items-start gap-space-md">
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm flex items-center justify-center shrink-0 mt-0.5">
+              2
+            </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Internet connectivity</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Confirm Wi-Fi or mobile data is consistently connected to allow timely delivery.</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="flex items-start gap-space-md">
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm flex items-center justify-center shrink-0 mt-0.5">
+              3
+            </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Battery restrictions &amp; optimization</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Set battery usage to "Unrestricted" so the system doesn't delay background alerts.</span>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="flex items-start gap-space-md">
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm flex items-center justify-center shrink-0 mt-0.5">
+              4
+            </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Device registration</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">If delays persist, reopen the app while online to refresh your push token token status.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Interactive Toggles
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isChecked = btn.getAttribute('aria-checked') === 'true';
+      const nextState = !isChecked;
+      btn.setAttribute('aria-checked', nextState.toString());
+      
+      const knob = btn.querySelector('.toggle-knob');
+      if (nextState) {
+        btn.classList.remove('bg-surface-variant');
+        btn.classList.add('bg-primary-container');
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('translate-x-6');
+      } else {
+        btn.classList.remove('bg-primary-container');
+        btn.classList.add('bg-surface-variant');
+        knob.classList.remove('translate-x-6');
+        knob.classList.add('translate-x-0');
+      }
+    });
+  });
+
+  // Expandable Troubleshooting accordion
+  const troubleshootToggle = document.getElementById('troubleshoot-toggle');
+  const troubleshootDetails = document.getElementById('troubleshoot-details');
+  const troubleshootChevron = document.getElementById('troubleshoot-chevron');
+
+  if (troubleshootToggle && troubleshootDetails && troubleshootChevron) {
+    troubleshootToggle.addEventListener('click', () => {
+      const isExpanded = troubleshootToggle.getAttribute('aria-expanded') === 'true';
+      troubleshootToggle.setAttribute('aria-expanded', (!isExpanded).toString());
+      if (isExpanded) {
+        troubleshootDetails.classList.add('hidden');
+        troubleshootChevron.classList.remove('rotate-180');
+      } else {
+        troubleshootDetails.classList.remove('hidden');
+        troubleshootChevron.classList.add('rotate-180');
+      }
+    });
+  }
+</script></main></body></html>

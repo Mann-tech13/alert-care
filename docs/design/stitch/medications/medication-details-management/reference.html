@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "outline-variant": "#c7c4d7", "surface-container-lowest": "#ffffff", "on-secondary": "#ffffff", "on-background": "#111b31", "on-error": "#ffffff", "tertiary-fixed-dim": "#ffb95f", "background": "#faf9ff", "surface-dim": "#d0daf7", "primary-fixed": "#e1dfff", "on-surface-variant": "#464555", "on-surface": "#111b31", "tertiary-container": "#9c6201", "inverse-primary": "#c1c1ff", "tertiary-fixed": "#ffddb8", "inverse-on-surface": "#edf0ff", "surface": "#faf9ff", "primary": "#4140d1", "surface-variant": "#d9e2ff", "on-tertiary-fixed": "#2a1700", "on-tertiary-fixed-variant": "#653e00", "on-primary-container": "#f5f2ff", "error": "#ba1a1a", "on-primary-fixed": "#08006c", "on-primary": "#ffffff", "surface-tint": "#4949d9", "on-secondary-fixed-variant": "#005140", "on-primary-fixed-variant": "#2f2bc1", "error-container": "#ffdad6", "on-tertiary-container": "#fff1e4", "surface-container-highest": "#d9e2ff", "primary-container": "#5b5ceb", "secondary-container": "#93f5d7", "on-tertiary": "#ffffff", "on-secondary-fixed": "#002018", "inverse-surface": "#263047", "surface-container-low": "#f1f3ff", "secondary-fixed": "#93f5d7", "outline": "#767586", "primary-fixed-dim": "#c1c1ff", "surface-container": "#e9edff", "on-error-container": "#93000a", "surface-bright": "#faf9ff", "surface-container-high": "#e1e8ff", "secondary-fixed-dim": "#77d8bb", "on-secondary-container": "#00725c", "tertiary": "#7b4c00", "secondary": "#006b56" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter": "1rem", "space-lg": "1rem", "space-xl": "1.25rem", "space-xs": "0.25rem", "margin": "1.25rem", "space-md": "0.75rem", "space-sm": "0.5rem" }, fontFamily: { "headline-lg": ["Inter"], "title-md": ["Inter"], "body-md": ["Inter"], "display-lg": ["Inter"], "title-sm": ["Inter"], "label-lg": ["Inter"], "label-md": ["Inter"], "headline-sm": ["Inter"], "body-lg": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Inter"], "body-sm": ["Inter"] }, fontSize: { "headline-lg": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "title-md": ["17px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }], "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "title-sm": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }], "label-lg": ["15px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "600" }], "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }], "headline-sm": ["19px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-lg": ["17px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" }] } } } }</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; min-height: 100%; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-full"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><button aria-label="Go back" class="w-11 h-11 flex items-center justify-center rounded-xl text-on-surface hover:bg-surface-container-high transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Medication Details & Management</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Options menu" class="w-11 h-11 flex items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">more_vert</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-1"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface"><div class="flex flex-col w-full pb-8">
+<!-- Content Container with strict mobile padding rhythm -->
+<div class="flex flex-col px-margin gap-space-lg w-full">
+<!-- Top Spacing Buffer from Header -->
+<div class="pt-space-sm"></div>
+<!-- Prominent Medication Summary Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-14 h-14 rounded-xl bg-primary-fixed flex items-center justify-center text-primary shrink-0 shadow-inner">
+<span aria-hidden="true" class="material-symbols-outlined text-[30px]">medication</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-container font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Active
+              </span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface truncate mt-1">Metformin 500 mg</h2>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px] text-outline">face</span>
+<span class="font-label-md text-label-md text-on-surface-variant truncate">For Ramesh Shah</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Dose & Instructions Highlight Bar -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-primary text-[20px]">pill</span>
+<span class="font-title-sm text-title-sm text-on-surface">1 tablet</span>
+</div>
+<div class="w-1 h-1 rounded-full bg-outline-variant"></div>
+<div class="flex items-center gap-space-xs text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">restaurant</span>
+<span class="font-body-md text-body-md text-on-surface-variant">After breakfast</span>
+</div>
+</div>
+<!-- Medication Visual Context Pill / Pillbox Reference Image -->
+<div class="relative w-full h-28 rounded-lg overflow-hidden bg-surface-container mt-1">
+<img class="w-full h-full object-cover" data-alt="Close up photograph of a white oral prescription tablet resting inside a serene, organized daily pill organizer with morning sunbeams, muted soft lavender and clean indigo ambient hues, dignified senior care setup, professional clinical photography" src="https://lh3.googleusercontent.com/aida-public/AB6AXuARmYnBOzYnLWkHOXD42GbGLjQ9F0oOqYrM07N0jTOY66yfkNLyqtDhVj9tY_VcfFgI53EZ5WDJAaUj46ZFpCans2YWoQAk5ukQiXaDbjETmQ2NBceeoPwNDJKMGFp-hlhJfJdI4445A3JmkealaRxLwy0hfBG5viSWfL2qHerCa1-Zeqnj8nYQRd-EPf5sUK2ucM05UmZVWkVzMBmmj4neAqDEiGQ35GxvQeYz9wyw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/60 via-transparent to-transparent flex items-end p-2.5">
+<span class="font-label-sm text-label-sm text-on-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            Identified: White round tablet stamped 'M 500'
+          </span>
+</div>
+</div>
+</section>
+<!-- Reminder Schedule Section -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between px-1">
+<h3 class="font-title-md text-title-md text-on-surface">Reminder schedule</h3>
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold">IST Timezone</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg text-primary">9:00</span>
+<span class="font-title-md text-title-md text-primary font-bold">AM</span>
+<span class="ml-2 font-label-md text-label-md text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">Every day</span>
+</div>
+<button aria-label="Edit reminder timing" class="h-10 w-10 flex items-center justify-center rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-primary active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<div class="flex items-start gap-space-md">
+<span aria-hidden="true" class="material-symbols-outlined text-outline text-[20px] mt-0.5 shrink-0">calendar_today</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface">Oct 24, 2026 onwards</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Ongoing cycle · No fixed end date</span>
+</div>
+</div>
+<div class="flex items-start gap-space-md">
+<span aria-hidden="true" class="material-symbols-outlined text-outline text-[20px] mt-0.5 shrink-0">schedule</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface">Asia/Kolkata (IST)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Configured to Ramesh's local home time</span>
+</div>
+</div>
+</div>
+<!-- Quick Shift Pill Affordance -->
+<button class="w-full h-11 flex items-center justify-between px-space-md bg-surface-container-low hover:bg-surface-container transition-colors rounded-lg text-left group" type="button">
+<span class="font-label-md text-label-md text-primary font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">update</span>
+            Adjust time or frequency
+          </span>
+<span class="material-symbols-outlined text-[18px] text-outline group-hover:translate-x-0.5 transition-transform">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Reminder Settings & Safety Escalation Section -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between px-1">
+<h3 class="font-title-md text-title-md text-on-surface">Reminder settings</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Protocol</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<!-- Active Mode Banner -->
+<div class="flex items-center justify-between p-3 rounded-lg bg-surface-container-high">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[18px]">family_restroom</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Family Follow-up</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Active safety escalation chain</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
+</div>
+<!-- Rule List -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">notifications_active</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface">Response confirmation requested</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Notification prompts Ramesh to confirm dose taken with one tap</span>
+</div>
+</div>
+<div class="flex items-start gap-space-md">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">timer</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface">30-minute grace period</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Care circle is notified only if unconfirmed by 9:30 AM</span>
+</div>
+</div>
+<div class="flex items-start gap-space-md">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">contact_phone</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface">Priya Shah (You)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Primary contact receives direct SMS & push notification</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Recent Activity Section -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between px-1">
+<h3 class="font-title-md text-title-md text-on-surface">Recent activity</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Last 48 hrs</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<!-- Entry 1: Today Taken -->
+<div class="p-space-md rounded-lg bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface">Today, 9:05 AM</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">· Taken</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Logged by Ramesh via Smart Speaker</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-outline shrink-0">+5m</span>
+</div>
+<!-- Entry 2: Yesterday Follow-up -->
+<div class="p-space-md rounded-lg bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface">Yesterday, 9:00 AM</span>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">· Unconfirmed</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Follow-up sent to Priya at 9:31 AM</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px] shrink-0">info</span>
+</div>
+</div>
+</section>
+<!-- Warm Human Caregiver Note -->
+<div class="bg-surface-container p-space-md rounded-xl flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Ramesh has kept up an <span class="font-semibold text-on-surface">88% on-time adherence rate</span> for Metformin this month.
+      </p>
+</div>
+<!-- Management Actions Area -->
+<section class="flex flex-col gap-space-md pt-space-xs">
+<!-- Edit Medication CTA -->
+<button class="w-full h-14 rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center gap-space-sm shadow-sm active:scale-[0.98] transition-all hover:bg-primary" id="btn-edit-medication" type="button">
+<span class="material-symbols-outlined text-[22px]">tune</span>
+<span>Edit medication details</span>
+</button>
+<!-- Secondary Stacked Actions -->
+<div class="grid grid-cols-2 gap-space-md">
+<!-- Pause Button with interactive feedback -->
+<button class="h-12 px-space-md rounded-xl bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center gap-space-xs shadow-sm hover:bg-surface-container-low transition-colors active:scale-[0.98]" id="btn-pause-medication" type="button">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant" id="pause-icon">pause_circle</span>
+<span id="pause-text">Pause alerts</span>
+</button>
+<!-- Archive Button -->
+<button class="h-12 px-space-md rounded-xl bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-space-xs shadow-sm hover:bg-surface-container-low transition-colors active:scale-[0.98]" id="btn-archive-medication" type="button">
+<span class="material-symbols-outlined text-[20px] text-outline">archive</span>
+<span>Archive</span>
+</button>
+</div>
+<!-- Legal & Care Record Footnote -->
+<p class="font-body-sm text-body-sm text-outline text-center px-space-sm leading-relaxed mt-1">
+        Schedule updates and temporary pauses affect upcoming reminder notifications only. Historical intake records are safely retained in the care archive.
+      </p>
+</section>
+</div>
+<!-- Interactive Client Behavior Scripts -->
+<script>
+    (function initMedicationDetails() {
+      const pauseBtn = document.getElementById('btn-pause-medication');
+      const pauseIcon = document.getElementById('pause-icon');
+      const pauseText = document.getElementById('pause-text');
+      let isPaused = false;
+
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', function() {
+          isPaused = !isPaused;
+          if (isPaused) {
+            pauseIcon.textContent = 'play_circle';
+            pauseIcon.classList.add('text-secondary');
+            pauseText.textContent = 'Resume alerts';
+            pauseBtn.classList.add('bg-secondary-fixed');
+          } else {
+            pauseIcon.textContent = 'pause_circle';
+            pauseIcon.classList.remove('text-secondary');
+            pauseText.textContent = 'Pause alerts';
+            pauseBtn.classList.remove('bg-secondary-fixed');
+          }
+        });
+      }
+
+      const archiveBtn = document.getElementById('btn-archive-medication');
+      if (archiveBtn) {
+        archiveBtn.addEventListener('click', function() {
+          if (confirm('Archive Metformin 500 mg? This removes it from Ramesh Shah\'s active medication list.')) {
+            archiveBtn.innerHTML = '<span class="material-symbols-outlined text-[20px] text-outline">done</span><span>Archived</span>';
+            archiveBtn.disabled = true;
+            archiveBtn.classList.add('opacity-50');
+          }
+        });
+      }
+    })();
+  </script>
+</div></main></body></html>

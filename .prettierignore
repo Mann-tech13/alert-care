@@ -3,3 +3,5 @@ dist
 coverage
 .vite
 package-lock.json
+docs/design/stitch/**/reference.html
+docs/design/stitch/THEME_REFERENCE.md

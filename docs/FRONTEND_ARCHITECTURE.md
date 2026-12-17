@@ -1,0 +1,52 @@
+# CareCircle frontend foundation
+
+Step 6.1 delivers the design system, reusable application shells, and API infrastructure. The public home screen exercises the actual backend health endpoint. The sign-in route is a placeholder and protected route families redirect there until authentication is implemented in Step 6.2.
+
+## Structure
+
+| Directory              | Responsibility                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                 | Router, route error handling, QueryClient defaults, and cache keys                                                                           |
+| `pages/`               | Public entry, connectivity indicator, and fallback pages                                                                                     |
+| `components/ui/`       | Buttons and icon buttons, native inputs and selectors, checkbox, radio group, switch, card, badge, avatar, page header, and status indicator |
+| `components/layout/`   | Public shell and Admin, Parent, and Caregiver role shells                                                                                    |
+| `components/feedback/` | Alert, toast, spinner, skeleton, empty and error states, dialog, and confirmation dialog                                                     |
+| `lib/`                 | Validated public configuration and the typed API client                                                                                      |
+| `services/`            | Endpoint adapters, currently the unwrapped health endpoint                                                                                   |
+| `styles/`              | Central semantic tokens and shared styling                                                                                                   |
+| `dev/`                 | Lazy development showcase and its stylesheet                                                                                                 |
+
+Keep reusable controls separate from workflow logic. Add feature directories when those workflows begin. Use the [screen mapping](design/SCREEN_MAPPING.md) for proposed route names. The role shells accept a workspace, the current role, all available roles, and a link builder. Context pills demonstrate placement. Mobile navigation uses a safe-area-aware bottom bar, with a desktop sidebar from 1024px and larger Parent body text. Backend authorization remains authoritative.
+
+## Visual tokens
+
+`styles/global.css` defines one light theme, exposes selected values to Tailwind, and bundles Inter Variable through Fontsource. The canvas, white cards, navy text, indigo selection, outline icons, and rounded geometry follow Stitch. Primary action text and fill use machine-theme indigo `#4140D1`. The narrative `#5B5CEB` remains the brand token. Readable secondary text uses `#566176`, and controls use a stronger `#767586` boundary while card borders retain `#E5E8F0`. Semantic text and light backgrounds support status labels and icons. Buttons and choice labels target at least 48px.
+
+The public entry uses a local Lucide icon composition in place of the unavailable Stitch image. Desktop layout, focus rings, feedback patterns, and button boundaries are adaptations of the mobile references. Screenshots and comparison results are in the [visual verification record](design/verification/6.1/README.md).
+
+## API and query usage
+
+The API client supports schema-validated `json`, `page`, `raw`, and `empty` responses. Pass a Zod payload schema for each readable endpoint. Forward TanStack Query's signal and include stable filters in the query key when adding lists. For example:
+
+```ts
+const result = await api.json("/me", profileSchema, { signal });
+const profile = result.data;
+```
+
+Request defaults are credentialed same-origin WEB fetch, JSON, and a 15-second timeout. The browser manages the HttpOnly cookie. Pass `csrfBootstrap: "preauth"` or `"session"` to the matching bootstrap request and `csrfProof` to mutations. Pass `idempotencyKey` when the backend contract requires it. HTTP failures expose status, backend error code and details, request ID, and Retry-After. Transport failures distinguish network errors, timeouts, and invalid responses. Caller cancellation propagates separately. A transport factory boundary is reserved for the future native client.
+
+Query defaults use a 30-second stale time and at most one retry for network errors, timeouts, and HTTP 502/503/504. Mutation retries are disabled. Start keys with the public, user, or user/workspace prefix exported from `app/query.ts`. Await `clearProtectedQueries` when leaving a workspace or handling logout or loss of authorization. The query cache lives in memory.
+
+## Development and tests
+
+Use `npm run dev` at the repository root or run API and frontend independently. Visit `http://localhost:5173/__dev/design-system` for the component and role layout previews. Vite proxies `/api` to the local API at port 3000. Production serves the SPA and the API through one HTTPS origin. `VITE_API_BASE_URL` accepts a relative root path such as `/api/v1`, and `VITE_APP_NAME` accepts public branding text. Everything in `VITE_*` is public.
+
+```sh
+npm run typecheck --workspace=@carecircle/frontend
+npm run test --workspace=@carecircle/frontend
+npm run build --workspace=@carecircle/frontend
+```
+
+Frontend tests use Vitest, jsdom, and React Testing Library with user-event. TanStack Query manages server state, React Hook Form manages form state, and Zod validates inputs and API payloads. React, Vite, Tailwind, React Router, and Lucide remain the application stack.
+
+Dedicated email entry, role switching, consent and access workflows, complete desktop feature screens, and feature-specific conflict and error states remain open in the [screen mapping](design/SCREEN_MAPPING.md#missing-or-incomplete-references).

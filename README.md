@@ -289,7 +289,9 @@ Start both applications with `npm run dev`, then open `http://localhost:5173`. T
 
 Stop the backend briefly to verify the unavailable state, then use **Retry** after restarting it. HTTP failures and network failures are both shown as unavailable.
 
-The frontend API URL is configured with `VITE_API_BASE_URL`. The local example uses `/api/v1`, which is handled by the Vite development proxy. Set a suitable full API base URL for future web or Android deployments. The Vite proxy applies only during frontend development and will not be used by a packaged Android application.
+The frontend API base is a relative same-origin path configured with `VITE_API_BASE_URL`. Both local and production WEB use `/api/v1` by default. Vite forwards local API requests to port 3000. Production hosting must route that path to the backend on the same HTTPS origin. Keep credentials out of `VITE_*` variables.
+
+The development-only design system is available at `http://localhost:5173/__dev/design-system`. It contains reusable controls and Admin, Parent, and Caregiver layout previews. See the [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) for the API client, query conventions, visual verification, and design references.
 
 This check verifies API liveness only. It does not establish PostgreSQL or notification-service health.
 
@@ -442,7 +444,12 @@ npm run format
 npm run test
 ```
 
-The root test command runs the NestJS backend Jest suite. The React frontend does not currently include a test runner or frontend test scripts, so this repository does not claim that frontend tests are configured or passing.
+The root test command runs the NestJS backend Jest suite. Run the frontend's Vitest and React Testing Library suite and TypeScript checks using these commands.
+
+```sh
+npm run test --workspace=@carecircle/frontend
+npm run typecheck --workspace=@carecircle/frontend
+```
 
 ### Backend API and reminder worker
 

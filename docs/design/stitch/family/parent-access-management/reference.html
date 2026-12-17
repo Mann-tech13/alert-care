@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-lowest": "#ffffff", "on-primary": "#ffffff", "on-tertiary-fixed": "#2a1700", "on-primary-fixed-variant": "#2f2bc1", "secondary-container": "#93f5d7", "surface-variant": "#d9e2ff", "on-tertiary-container": "#fff1e4", "surface-container": "#e9edff", "secondary-fixed-dim": "#77d8bb", "on-surface": "#111b31", "on-secondary": "#ffffff", "inverse-on-surface": "#edf0ff", "on-secondary-fixed": "#002018", "surface-dim": "#d0daf7", "primary": "#4140d1", "primary-fixed-dim": "#c1c1ff", "surface-container-highest": "#d9e2ff", "outline": "#767586", "secondary-fixed": "#93f5d7", "tertiary-container": "#9c6201", "on-surface-variant": "#464555", "inverse-primary": "#c1c1ff", "error": "#ba1a1a", "on-tertiary": "#ffffff", "tertiary-fixed-dim": "#ffb95f", "tertiary-fixed": "#ffddb8", "on-primary-container": "#f5f2ff", "surface-bright": "#faf9ff", "primary-fixed": "#e1dfff", "inverse-surface": "#263047", "tertiary": "#7b4c00", "on-secondary-container": "#00725c", "on-error": "#ffffff", "secondary": "#006b56", "on-tertiary-fixed-variant": "#653e00", "surface-tint": "#4949d9", "on-secondary-fixed-variant": "#005140", "outline-variant": "#c7c4d7", "on-error-container": "#93000a", "surface": "#faf9ff", "surface-container-high": "#e1e8ff", "error-container": "#ffdad6", "surface-container-low": "#f1f3ff", "background": "#faf9ff", "on-background": "#111b31", "on-primary-fixed": "#08006c", "primary-container": "#5b5ceb" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-md": "0.75rem", "space-xs": "0.25rem", "space-lg": "1rem", "gutter": "1rem", "margin": "1.25rem", "space-xl": "1.25rem" }, "fontFamily": { "label-md": ["Inter"], "title-sm": ["Inter"], "title-md": ["Inter"], "body-md": ["Inter"], "headline-lg": ["Inter"], "headline-sm": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "headline-md": ["Inter"], "label-lg": ["Inter"] }, "fontSize": { "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }], "title-sm": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600" }], "title-md": ["17px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }], "body-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }], "headline-lg": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["19px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }], "body-lg": ["17px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "label-lg": ["15px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "600" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; min-height: 100%; } body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased font-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs min-w-0"><button aria-label="Go back" class="w-12 h-12 flex items-center justify-center text-on-surface hover:text-primary transition-colors shrink-0" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Access Permissions</h1></div><div class="flex items-center shrink-0 pr-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full px-margin pt-16 pb-safe bg-surface"><div class="flex flex-col w-full pb-10">
+<!-- Privacy Guarantee Card / Intro -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-low p-space-lg mb-space-lg shadow-sm">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">shield_person</span>
+</div>
+<div class="min-w-0 flex-1">
+<h2 class="font-title-md text-title-md text-on-surface mb-space-xs">Your Privacy, Your Decision</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          You decide which family members can see your medication reminders and updates. You can update or revoke permissions anytime.
+        </p>
+</div>
+</div>
+</div>
+<!-- Section 1: Active Access -->
+<div class="flex flex-col gap-space-md mb-space-xl">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">People with Access</span>
+<span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-semibold">2 Active</span>
+</div>
+</div>
+<!-- Card 1: Priya Shah -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+            PS
+          </div>
+<div class="min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-title-md text-title-md text-on-surface truncate">Priya Shah</span>
+<span class="bg-primary/10 text-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full font-semibold">Admin</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>
+<span class="font-body-sm text-body-sm text-secondary font-medium">Access granted</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Granted Permissions List -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-0.5">Current Permissions</span>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<span class="font-body-md text-body-md">Can view medication schedules</span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<span class="font-body-md text-body-md">Can manage reminders</span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<span class="font-body-md text-body-md">Can view dose responses</span>
+</div>
+</div>
+<!-- Action Button -->
+<button class="w-full h-12 rounded-lg bg-surface-container-high hover:bg-surface-variant active:scale-[0.98] transition-all text-on-surface font-label-lg text-label-lg flex items-center justify-between px-space-lg" onclick="openRevokeSheet('Priya Shah', 'Priya')" type="button">
+<span>Manage access</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">chevron_right</span>
+</button>
+</div>
+<!-- Card 2: Amit Shah -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+            AS
+          </div>
+<div class="min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-title-md text-title-md text-on-surface truncate">Amit Shah</span>
+<span class="bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full font-semibold">Caregiver</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>
+<span class="font-body-sm text-body-sm text-secondary font-medium">Access granted</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Granted Permissions List -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-0.5">Current Permissions</span>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<span class="font-body-md text-body-md">Can view permitted reminder statuses</span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+<span class="font-body-md text-body-md">Can receive follow-up alerts</span>
+</div>
+</div>
+<!-- Action Button (Triggers Revoke confirmation preview for Amit) -->
+<button class="w-full h-12 rounded-lg bg-surface-container-high hover:bg-surface-variant active:scale-[0.98] transition-all text-on-surface font-label-lg text-label-lg flex items-center justify-between px-space-lg" onclick="openRevokeSheet('Amit Shah', 'Amit')" type="button">
+<span>Manage access</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Section 2: Access Requests -->
+<div class="flex flex-col gap-space-md mb-space-xl">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Access Requests</span>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-semibold">1 Pending</span>
+</div>
+</div>
+<!-- Request Card: Neha Shah -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md transition-all duration-300" id="request-card-neha">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-12 h-12 rounded-full bg-tertiary-fixed-dim text-on-tertiary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+            NS
+          </div>
+<div class="min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-title-md text-title-md text-on-surface truncate">Neha Shah</span>
+<span class="bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full font-semibold">Caregiver</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-tertiary-container inline-block"></span>
+<span class="font-body-sm text-body-sm text-tertiary font-medium">Awaiting your approval</span>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Requested Permission</span>
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-primary">visibility</span>
+<span class="font-body-md text-body-md">View reminder statuses</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="flex-1 h-12 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 shadow-sm" onclick="handleApprove('request-card-neha')" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+          Review request
+        </button>
+<button class="h-12 px-space-lg rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface-variant font-label-lg text-label-lg active:scale-[0.98] transition-all" onclick="handleDecline('request-card-neha')" type="button">
+          Decline
+        </button>
+</div>
+</div>
+</div>
+<!-- Reassurance Banner -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-full bg-secondary/10 text-secondary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+      CareCircle enforces privacy on all requests. Family members can only see what you explicitly approve.
+    </p>
+</div>
+<!-- Revocation Confirmation Sheet / Modal (UX Preview) -->
+<div class="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center" id="revoke-modal-backdrop">
+<div class="w-full max-w-md bg-surface-container-lowest rounded-t-2xl p-space-xl flex flex-col gap-space-lg shadow-2xl translate-y-full transition-transform duration-300" id="revoke-modal-content">
+<div class="w-12 h-1.5 bg-outline-variant/60 rounded-full mx-auto -mt-1 mb-1"></div>
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">person_remove</span>
+</div>
+<div class="min-w-0 flex-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface" id="revoke-modal-title">Remove access for Amit?</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Immediate effect</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant" id="revoke-modal-desc">
+        Amit will no longer be able to view your medication information or receive follow-up alerts for your profile.
+      </p>
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<button class="w-full h-14 rounded-lg bg-error text-on-error font-label-lg text-label-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm" onclick="confirmRevoke()" type="button">
+<span class="material-symbols-outlined text-[20px]">block</span>
+          Revoke access
+        </button>
+<button class="w-full h-12 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg active:scale-[0.98] transition-all" onclick="closeRevokeSheet()" type="button">
+          Keep access
+        </button>
+</div>
+</div>
+</div>
+<!-- Toast Notification Feedback -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-inverse-surface text-inverse-on-surface px-space-lg py-space-md rounded-full shadow-lg font-body-sm text-body-sm flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300" id="toast-feedback">
+<span class="material-symbols-outlined text-[18px] text-secondary-fixed">check_circle</span>
+<span id="toast-text">Permissions updated</span>
+</div>
+</div>
+<script>
+  let targetPerson = 'Amit';
+
+  function openRevokeSheet(fullName, firstName) {
+    targetPerson = firstName;
+    const modalTitle = document.getElementById('revoke-modal-title');
+    const modalDesc = document.getElementById('revoke-modal-desc');
+    
+    if (modalTitle) modalTitle.innerText = 'Remove access for ' + firstName + '?';
+    if (modalDesc) modalDesc.innerText = firstName + ' will no longer be able to view your medication information or receive follow-up alerts for your profile.';
+    
+    const backdrop = document.getElementById('revoke-modal-backdrop');
+    const sheet = document.getElementById('revoke-modal-content');
+    
+    if (backdrop && sheet) {
+      backdrop.classList.remove('opacity-0', 'pointer-events-none');
+      backdrop.classList.add('opacity-100');
+      sheet.classList.remove('translate-y-full');
+      sheet.classList.add('translate-y-0');
+    }
+  }
+
+  function closeRevokeSheet() {
+    const backdrop = document.getElementById('revoke-modal-backdrop');
+    const sheet = document.getElementById('revoke-modal-content');
+    
+    if (backdrop && sheet) {
+      sheet.classList.add('translate-y-full');
+      sheet.classList.remove('translate-y-0');
+      backdrop.classList.add('opacity-0', 'pointer-events-none');
+      backdrop.classList.remove('opacity-100');
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast-feedback');
+    const toastText = document.getElementById('toast-text');
+    if (toast && toastText) {
+      toastText.innerText = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+      }, 2600);
+    }
+  }
+
+  function confirmRevoke() {
+    closeRevokeSheet();
+    showToast('Access revoked for ' + targetPerson);
+  }
+
+  function handleApprove(cardId) {
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.classList.add('opacity-50');
+      showToast('Request approved for Neha Shah');
+      setTimeout(() => {
+        card.innerHTML = `
+          <div class="flex items-center gap-space-md py-space-sm text-secondary">
+            <span class="material-symbols-outlined text-[24px]">verified</span>
+            <span class="font-body-md text-body-md font-medium">Access granted to Neha Shah</span>
+          </div>
+        `;
+        card.classList.remove('opacity-50');
+      }, 600);
+    }
+  }
+
+  function handleDecline(cardId) {
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.classList.add('opacity-40');
+      showToast('Access request declined');
+      setTimeout(() => {
+        card.style.display = 'none';
+      }, 500);
+    }
+  }
+</script></main></body></html>

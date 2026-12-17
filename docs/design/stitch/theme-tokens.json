@@ -1,0 +1,162 @@
+{
+  "bodyFont": "INTER",
+  "bodyFontFamily": "Inter",
+  "colorMode": "LIGHT",
+  "colorVariant": "FIDELITY",
+  "customColor": "#5b5ceb",
+  "font": "INTER",
+  "headlineFont": "INTER",
+  "headlineFontFamily": "Inter",
+  "labelFont": "INTER",
+  "labelFontFamily": "Inter",
+  "namedColors": {
+    "background": "#faf9ff",
+    "error": "#ba1a1a",
+    "error_container": "#ffdad6",
+    "inverse_on_surface": "#edf0ff",
+    "inverse_primary": "#c1c1ff",
+    "inverse_surface": "#263047",
+    "on_background": "#111b31",
+    "on_error": "#ffffff",
+    "on_error_container": "#93000a",
+    "on_primary": "#ffffff",
+    "on_primary_container": "#f5f2ff",
+    "on_primary_fixed": "#08006c",
+    "on_primary_fixed_variant": "#2f2bc1",
+    "on_secondary": "#ffffff",
+    "on_secondary_container": "#00725c",
+    "on_secondary_fixed": "#002018",
+    "on_secondary_fixed_variant": "#005140",
+    "on_surface": "#111b31",
+    "on_surface_variant": "#464555",
+    "on_tertiary": "#ffffff",
+    "on_tertiary_container": "#fff1e4",
+    "on_tertiary_fixed": "#2a1700",
+    "on_tertiary_fixed_variant": "#653e00",
+    "outline": "#767586",
+    "outline_variant": "#c7c4d7",
+    "primary": "#4140d1",
+    "primary_container": "#5b5ceb",
+    "primary_fixed": "#e1dfff",
+    "primary_fixed_dim": "#c1c1ff",
+    "secondary": "#006b56",
+    "secondary_container": "#93f5d7",
+    "secondary_fixed": "#93f5d7",
+    "secondary_fixed_dim": "#77d8bb",
+    "surface": "#faf9ff",
+    "surface_bright": "#faf9ff",
+    "surface_container": "#e9edff",
+    "surface_container_high": "#e1e8ff",
+    "surface_container_highest": "#d9e2ff",
+    "surface_container_low": "#f1f3ff",
+    "surface_container_lowest": "#ffffff",
+    "surface_dim": "#d0daf7",
+    "surface_tint": "#4949d9",
+    "surface_variant": "#d9e2ff",
+    "tertiary": "#7b4c00",
+    "tertiary_container": "#9c6201",
+    "tertiary_fixed": "#ffddb8",
+    "tertiary_fixed_dim": "#ffb95f"
+  },
+  "overrideNeutralColor": "#182238",
+  "overridePrimaryColor": "#5b5ceb",
+  "overrideSecondaryColor": "#16866d",
+  "overrideTertiaryColor": "#b7791f",
+  "roundness": "ROUND_EIGHT",
+  "spacing": {
+    "gutter": "1rem",
+    "margin": "1.25rem",
+    "space-lg": "1rem",
+    "space-md": "0.75rem",
+    "space-sm": "0.5rem",
+    "space-xl": "1.25rem",
+    "space-xs": "0.25rem"
+  },
+  "spacingScale": 2,
+  "typography": {
+    "body-lg": {
+      "fontFamily": "Inter",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "letterSpacing": "0em",
+      "lineHeight": "26px"
+    },
+    "body-md": {
+      "fontFamily": "Inter",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "letterSpacing": "0em",
+      "lineHeight": "22px"
+    },
+    "body-sm": {
+      "fontFamily": "Inter",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "letterSpacing": "0.01em",
+      "lineHeight": "18px"
+    },
+    "display-lg": {
+      "fontFamily": "Inter",
+      "fontSize": "32px",
+      "fontWeight": "700",
+      "letterSpacing": "-0.02em",
+      "lineHeight": "40px"
+    },
+    "headline-lg": {
+      "fontFamily": "Inter",
+      "fontSize": "26px",
+      "fontWeight": "700",
+      "letterSpacing": "-0.015em",
+      "lineHeight": "34px"
+    },
+    "headline-md": {
+      "fontFamily": "Inter",
+      "fontSize": "22px",
+      "fontWeight": "600",
+      "letterSpacing": "-0.01em",
+      "lineHeight": "30px"
+    },
+    "headline-sm": {
+      "fontFamily": "Inter",
+      "fontSize": "19px",
+      "fontWeight": "600",
+      "letterSpacing": "-0.005em",
+      "lineHeight": "26px"
+    },
+    "label-lg": {
+      "fontFamily": "Inter",
+      "fontSize": "15px",
+      "fontWeight": "600",
+      "letterSpacing": "0.005em",
+      "lineHeight": "20px"
+    },
+    "label-md": {
+      "fontFamily": "Inter",
+      "fontSize": "13px",
+      "fontWeight": "600",
+      "letterSpacing": "0.01em",
+      "lineHeight": "18px"
+    },
+    "label-sm": {
+      "fontFamily": "Inter",
+      "fontSize": "11px",
+      "fontWeight": "600",
+      "letterSpacing": "0.03em",
+      "lineHeight": "14px"
+    },
+    "title-md": {
+      "fontFamily": "Inter",
+      "fontSize": "17px",
+      "fontWeight": "600",
+      "letterSpacing": "0em",
+      "lineHeight": "24px"
+    },
+    "title-sm": {
+      "fontFamily": "Inter",
+      "fontSize": "15px",
+      "fontWeight": "600",
+      "letterSpacing": "0em",
+      "lineHeight": "22px"
+    }
+  }
+}

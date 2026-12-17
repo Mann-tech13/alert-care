@@ -1,0 +1,121 @@
+.showcase {
+  min-height: 100svh;
+}
+.showcase-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) max(var(--space-4), calc((100vw - 72rem) / 2));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.preview-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.preview-tabs a {
+  color: var(--muted);
+  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+.showcase-main {
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+  display: grid;
+  gap: var(--space-8);
+}
+.showcase-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--surface-soft);
+  border-radius: var(--radius-xl);
+}
+.showcase-section {
+  display: grid;
+  gap: var(--space-4);
+}
+.foundation-grid,
+.component-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+.swatches {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 0.8125rem;
+}
+.swatch {
+  display: block;
+  width: 100%;
+  height: 2.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-1);
+}
+.type-card {
+  display: grid;
+  gap: var(--space-2);
+}
+.type-card h3 {
+  margin: 0;
+}
+.type-display {
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.type-headline {
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.sample-buttons,
+.status-samples {
+  margin-top: var(--space-3);
+}
+.sample-form-options {
+  display: grid;
+  gap: var(--space-2);
+}
+.preview-content {
+  display: grid;
+  gap: var(--space-4);
+}
+.preview-summary,
+.preview-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.preview-summary .badge,
+.preview-item > .badge {
+  margin-inline-start: auto;
+}
+.preview-item p svg {
+  display: inline;
+}
+@media (min-width: 48rem) {
+  .foundation-grid,
+  .component-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .sample-form-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}

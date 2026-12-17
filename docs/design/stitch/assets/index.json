@@ -1,0 +1,29 @@
+[
+  {
+    "unavailable": "HTTP 403",
+    "usedBy": [
+      "authentication/welcome",
+      "authentication/otp-verification",
+      "admin/admin-dashboard",
+      "parent/parent-today",
+      "family/family-management",
+      "medications/medication-schedule"
+    ]
+  },
+  {
+    "file": "image-c4827251990d.jpg",
+    "usedBy": ["medications/review-activate"]
+  },
+  {
+    "file": "image-4ec93ddb53ed.jpg",
+    "usedBy": ["parent/medication-history"]
+  },
+  {
+    "file": "image-2a3151b0f62f.jpg",
+    "usedBy": ["family/accept-invitation-consent"]
+  },
+  {
+    "file": "image-0b7eca8f9ad8.jpg",
+    "usedBy": ["medications/medication-details-management"]
+  }
+]
