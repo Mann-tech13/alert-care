@@ -92,6 +92,10 @@ Project **CareCircle Mobile App Design System**, ID `14634541401179098960`. This
 | Access Revoked / Permission Required                                                                     | General notes and open check-ins; Request access visible regardless of role                                                                          | Clear stale protected state. Offer access requests only to eligible Admins.                                                                                                                                                                                      |
 | Offline & Synchronization Recovery                                                                       | Persistent SQLite queue, local success, automatic sending and a direct call action                                                                   | Retain input and idempotency key in the current session, display pending server acknowledgement and support manual retry. No durable queue or calling feature.                                                                                                   |
 
+## Step 6.2 implementation notes
+
+Email entry at `/sign-in` derives from Welcome and OTP Verification. Verification uses one labelled field with a numeric keyboard, paste, and autofill. Family Setup uses `GET /workspaces` to show real membership choices. Create and join entries defer server writes to Step 6.3. Settings & Account supplies the visual basis for `/settings` and `/settings/sessions`. Session recovery derives from Access Revoked and shared feedback. See [Step 6.2 verification](verification/6.2/README.md) for captures and adaptations.
+
 ## Missing or incomplete references
 
 - No dedicated email-entry screen for `POST /auth/otp/request`. Welcome and OTP Verification establish the visual baseline.

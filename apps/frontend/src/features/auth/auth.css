@@ -1,0 +1,60 @@
+.auth-flow {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+}
+.auth-flow > div[tabindex="-1"]:focus,
+.auth-flow[tabindex="-1"]:focus {
+  outline: none;
+}
+.auth-email {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  color: var(--text);
+}
+.auth-timer {
+  font-size: 0.875rem;
+}
+.auth-flow input[autocomplete="one-time-code"] {
+  font-size: 1.375rem;
+  letter-spacing: 0.24em;
+  font-variant-numeric: tabular-nums;
+}
+.auth-actions {
+  justify-content: space-between;
+}
+.account-links {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
+}
+.onboarding-card,
+.onboarding-option {
+  display: grid;
+  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.onboarding-option {
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-decoration: none;
+}
+.onboarding-option:hover {
+  background: var(--surface-soft);
+}
+.onboarding-option svg {
+  color: var(--primary);
+}
+.onboarding-option small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.onboarding-card .stack {
+  justify-items: start;
+}

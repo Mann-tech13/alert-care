@@ -2,8 +2,8 @@
 
 ## Executive summary
 
-- **Last updated** — December 14, 2026
-- **Current phase** — Phase 1 MVP, backend accepted locally
+- **Last updated** — December 18, 2026
+- **Current phase** — Phase 1 MVP, Step 6.2 WEB authentication and onboarding
 - **Repository** — `Mann-tech13/alert-care`
 
 CareCircle helps families coordinate medication reminders. Parents control medical sharing and report their own doses.
@@ -13,7 +13,7 @@ CareCircle helps families coordinate medication reminders. Parents control medic
 | Backend implementation          | All five functional backend milestones are complete.                                                                                              |
 | Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                                             |
 | Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                                       |
-| Web frontend                    | Step 6.1 foundation is implemented. Step 6.2 authentication and onboarding awaits separate approval.                                              |
+| Web frontend                    | Step 6.2 WEB authentication is implemented and locally verified. Family creation, invitation acceptance, and consent await Step 6.3.              |
 | Android client                  | The backend supports Android authentication, installations, and push dispatch. Android application features and device acceptance remain pending. |
 
 The [PRD](prd.md) and [finalized decisions](DECISIONS.md) govern product scope. Repository instructions, local setup, API contracts, and the developer walkthrough are maintained in [AGENTS.md](../AGENTS.md), [README.md](../README.md), [API design](api-design.md), and [Backend handover](BACKEND_HANDOVER.md).
@@ -91,13 +91,21 @@ OTP and session features were built internally before public exposure in Step 3.
 - **Worker and dispatch.** A separate NestJS worker claims PostgreSQL jobs using `FOR UPDATE SKIP LOCKED`. It checks occurrence revision, response state, membership, consent, device eligibility, and session validity. External sends occur outside the transaction. Claim tokens fence completion, and expired leases can be recovered. Each alert expires after 60 minutes. Transient and ambiguous outcomes can be retried up to three total attempts per installation within expiry. Definitive permanent failures are terminal.
 - **Device and alert APIs.** Android installation registration binds to the authenticated user and session. Tokens are encrypted with AES-GCM and indexed via a separate keyed HMAC digest. The API exposes safe installation metadata, sound and vibration preferences, authorized alert history, and explicit in-app read state. Firebase HTTP v1 sends a generic payload with an opaque alert ID. Mock providers support isolated verification.
 
-## Step 6.1 ? Frontend foundation and design system
+## Step 6.1 — Frontend foundation and design system
 
 Added local Inter, semantic design tokens, reusable controls and feedback, responsive role shells, and public and protected route boundaries. TanStack Query manages in-memory server state. React Hook Form and Zod establish form and validation patterns. The typed WEB API client supports backend envelopes, cancellation, CSRF headers, and credentialed same-origin requests. The public health check reaches the existing API. The component and role showcase is excluded from the production route table and JavaScript bundle.
 
 Local verification covered the components and three role layouts at 360, 390, 768, 1024, and 1440px. Refer to the [frontend architecture](FRONTEND_ARCHITECTURE.md) and [visual verification](design/verification/6.1/README.md) for implemented patterns, captures, and pending feature checks.
 
 Step 6.1 passed 21 frontend tests and all 319 backend regression tests. Both builds, frontend type checking, lint, formatting, and the live health proxy passed. The isolated PostgreSQL run verified 11 migration checksums and 28 application tables on both local databases. Development and test data snapshots matched before and after the suite. The full audit returned 19 moderate and 3 high findings, with 3 high findings in the production dependency tree.
+
+## Step 6.2 — WEB authentication and onboarding
+
+Implemented WEB email OTP sign-in, authoritative session bootstrap and reload, both CSRF proof purposes, protected routing, profile editing, owned-session management, and sign-out. The authenticated family entry lists actual workspace memberships and all eligible roles. Family creation, invitation acceptance, consent, and role switching await Step 6.3.
+
+Local verification passed 39 frontend tests and all 319 backend regression tests. Builds, frontend type checking, lint, formatting, and production showcase exclusion passed.
+
+Connected Chrome verification used the actual API, mock email, and isolated PostgreSQL records. It confirmed cookie issuance, CSRF-protected changes, session restoration and revocation, logout, and separate-account sign-in. All 319 backend regression tests passed. Database snapshots matched, and both local databases retained 11 matching migrations and 28 application tables. See [frontend architecture](FRONTEND_ARCHITECTURE.md) and [visual verification](design/verification/6.2/README.md).
 
 ## Final local acceptance
 
@@ -124,6 +132,6 @@ Use the [handover guide and API inventory](BACKEND_HANDOVER.md), [Postman collec
 - **Live delivery — NOT VERIFIED.** Mock email and push acceptance passed. Local acceptance made no live Resend or Firebase calls. Provider acceptance, test inbox receipt, actual Android delivery, and Android channel behavior must each be checked with authorized credentials and devices. An ambiguous push may result in a duplicate notification.
 - **Dependencies and driver.** The acceptance audit recorded 19 moderate and 3 high findings overall. Its production tree reported three high records for one Effect advisory through Prisma and `@prisma/config`. No direct use of the affected decoder was found in CareCircle HTTP handlers. Validate a compatible Prisma update before release. The installed PostgreSQL driver queued concurrent calls originating inside Prisma's transaction interpreter during acceptance. Compatibility with `pg` 9 remains open. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
 - **Operations and privacy.** Validate the deployed HTTPS proxy topology and trusted IP configuration. Establish secret rotation, authentication metadata cleanup and retention, data privacy and deletion procedures, backup and restore verification, and pilot load and reliability checks. Keep active rate windows and refresh replay records intact through their required deadlines.
-- **Development gate.** Step 6.1 was approved and implemented. Step 6.2 requires separate approval. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
+- **Development gate.** Step 6.2 is complete. Step 6.3 requires separate approval. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
 
 At the start of this documentation update, committed backend acceptance was present at `13ad74f` and `master` was aligned with `origin/master`.

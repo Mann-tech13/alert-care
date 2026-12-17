@@ -27,6 +27,9 @@ export default function HomePage() {
       <Link className="button button-primary full-width" to="/sign-in">
         Get started <ArrowRight size={20} aria-hidden="true" />
       </Link>
+      <Link className="button button-secondary full-width" to="/invitations/accept">
+        I have an invitation
+      </Link>
       <div className="connection" aria-live="polite">
         <ShieldCheck size={18} aria-hidden="true" />
         <StatusIndicator

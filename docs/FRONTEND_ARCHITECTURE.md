@@ -1,6 +1,6 @@
 # CareCircle frontend foundation
 
-Step 6.1 delivers the design system, reusable application shells, and API infrastructure. The public home screen exercises the actual backend health endpoint. The sign-in route is a placeholder and protected route families redirect there until authentication is implemented in Step 6.2.
+Step 6.1 delivers the design system, reusable application shells, and API infrastructure. The public home screen exercises the actual backend health endpoint. Step 6.2 adds WEB email OTP, session recovery, authenticated family setup, profile editing, and owned-session management.
 
 ## Structure
 
@@ -14,6 +14,7 @@ Step 6.1 delivers the design system, reusable application shells, and API infras
 | `lib/`                 | Validated public configuration and the typed API client                                                                                      |
 | `services/`            | Endpoint adapters, currently the unwrapped health endpoint                                                                                   |
 | `styles/`              | Central semantic tokens and shared styling                                                                                                   |
+| `features/auth/`       | WEB auth API schemas, in-memory CSRF and challenge state, session provider, forms and onboarding entry points                                |
 | `dev/`                 | Lazy development showcase and its stylesheet                                                                                                 |
 
 Keep reusable controls separate from workflow logic. Add feature directories when those workflows begin. Use the [screen mapping](design/SCREEN_MAPPING.md) for proposed route names. The role shells accept a workspace, the current role, all available roles, and a link builder. Context pills demonstrate placement. Mobile navigation uses a safe-area-aware bottom bar, with a desktop sidebar from 1024px and larger Parent body text. Backend authorization remains authoritative.
@@ -37,6 +38,22 @@ Request defaults are credentialed same-origin WEB fetch, JSON, and a 15-second t
 
 Query defaults use a 30-second stale time and at most one retry for network errors, timeouts, and HTTP 502/503/504. Mutation retries are disabled. Start keys with the public, user, or user/workspace prefix exported from `app/query.ts`. Await `clearProtectedQueries` when leaving a workspace or handling logout or loss of authorization. The query cache lives in memory.
 
+## WEB authentication and onboarding
+
+| Route                                                                                                     | Behavior                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `/`, `/welcome`                                                                                           | Public entry and backend health.                                                                                          |
+| `/sign-in`, `/sign-in/verify`                                                                             | Request or verify a code. Existing sessions continue to an allowlisted internal path.                                     |
+| `/onboarding/family`                                                                                      | Paginated current memberships and role labels, with separate unavailable and empty states.                                |
+| `/onboarding/family/create`, `/onboarding/family/join`, `/invitations/accept`, `/workspaces/:workspaceId` | Entry points for future workflows.                                                                                        |
+| `/settings`, `/settings/sessions`                                                                         | Verified email, display-name editing, active sessions, revocation of another owned session, and current-session sign-out. |
+
+The provider resolves `GET /me` at startup and distinguishes loading, authenticated, unauthenticated, and session verification unavailable. A 401 is authoritative. A transport failure offers a retry and keeps protected views hidden. Return paths are allowlisted without query strings or fragments. Invitation entry retains the intended destination. The original email link will be used once acceptance is implemented.
+
+The auth API gets pre-auth or session proofs via `GET /auth/csrf`. It holds the proof and challenge in memory, gets the session proof before the first authenticated mutation, and renews it near expiry or on the next explicit attempt after rejection. OTP calls use `POST /auth/otp/request` and `POST /auth/otp/verify` with platform WEB. The browser manages the HttpOnly session cookie. Challenge expiry and the resend cooldown are advisory. HTTP 429 honors Retry-After. An ambiguous verification checks `GET /me` before offering another attempt.
+
+Protected queries use user and workspace cache prefixes. On logout or authoritative invalidation the provider cancels in-flight protected work and removes protected queries and proof state. An identity change clears the old account cache before exposing the new profile. An unconfirmed logout offers recovery. Router scroll positions may use session storage.
+
 ## Development and tests
 
 Use `npm run dev` at the repository root or run API and frontend independently. Visit `http://localhost:5173/__dev/design-system` for the component and role layout previews. Vite proxies `/api` to the local API at port 3000. Production serves the SPA and the API through one HTTPS origin. `VITE_API_BASE_URL` accepts a relative root path such as `/api/v1`, and `VITE_APP_NAME` accepts public branding text. Everything in `VITE_*` is public.
@@ -49,4 +66,6 @@ npm run build --workspace=@carecircle/frontend
 
 Frontend tests use Vitest, jsdom, and React Testing Library with user-event. TanStack Query manages server state, React Hook Form manages form state, and Zod validates inputs and API payloads. React, Vite, Tailwind, React Router, and Lucide remain the application stack.
 
-Dedicated email entry, role switching, consent and access workflows, complete desktop feature screens, and feature-specific conflict and error states remain open in the [screen mapping](design/SCREEN_MAPPING.md#missing-or-incomplete-references).
+Role switching, family creation, invitation acceptance, consent and access workflows, complete desktop feature screens, and feature-specific conflict and error states remain open in the [screen mapping](design/SCREEN_MAPPING.md#missing-or-incomplete-references).
+
+For a connected authentication check, use the migrated isolated test database and override the backend email provider in a Nest test module. Use test OTPs from mock email memory as in the backend HTTP suite. See the [Step 6.2 visual verification record](design/verification/6.2/README.md).
