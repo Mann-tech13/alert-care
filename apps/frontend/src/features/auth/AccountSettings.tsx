@@ -107,6 +107,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <Link className="button button-secondary" to="/settings/sessions">
         View active sessions
       </Link>
+      <Link className="button button-secondary" to="/settings/notifications">
+        Notification preferences
+      </Link>
       <Button
         variant="danger"
         loading={signingOut}

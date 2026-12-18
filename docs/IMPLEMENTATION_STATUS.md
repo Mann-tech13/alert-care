@@ -3,18 +3,18 @@
 ## Executive summary
 
 - **Last updated** — December 18, 2026
-- **Current phase** — Phase 1 MVP, Step 6.4 WEB Admin care
+- **Current phase** — Phase 1 MVP, Step 6.5 WEB Parent and Caregiver
 - **Repository** — `Mann-tech13/alert-care`
 
 CareCircle helps families coordinate medication reminders. Parents control medical sharing and report their own doses.
 
-| Area                            | Current status                                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend implementation          | All five functional backend milestones are complete.                                                                                                |
-| Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                                               |
-| Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                                         |
-| Web frontend                    | WEB authentication, family and consent, and the Admin dashboard, medication, schedule, dose monitoring, and notification workflows are implemented. |
-| Android client                  | The backend supports Android authentication, installations, and push dispatch. Android application features and device acceptance remain pending.   |
+| Area                            | Current status                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend implementation          | All five functional backend milestones are complete.                                                                                              |
+| Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                                             |
+| Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                                       |
+| Web frontend                    | Core WEB Admin, Parent and Caregiver workflows are implemented. Android integration remains pending.                                              |
+| Android client                  | The backend supports Android authentication, installations, and push dispatch. Android application features and device acceptance remain pending. |
 
 The [PRD](prd.md) and [finalized decisions](DECISIONS.md) govern product scope. Repository instructions, local setup, API contracts, and the developer walkthrough are maintained in [AGENTS.md](../AGENTS.md), [README.md](../README.md), [API design](api-design.md), and [Backend handover](BACKEND_HANDOVER.md).
 
@@ -125,6 +125,12 @@ Two approved read contracts support the frontend. Parent detail includes current
 
 Local acceptance passed 66 frontend and 320 backend tests, including 108 PostgreSQL integration tests. The connected browser used mock email and isolated fixtures. Both local databases retained matching migration checksums and data snapshots. The initial JavaScript chunk decreased from 511.53 kB to 474.00 kB. Parent response entry and correction, the Caregiver dashboard, and native push are assigned to later steps. [Admin routes and implementation](FRONTEND_ARCHITECTURE.md#web-admin-care) · [Verification and screenshots](design/verification/6.4/README.md)
 
+## Step 6.5 — WEB Parent and Caregiver experience
+
+Parent Today displays authorized dose snapshots and server status. Parents can report Taken or Skipped, submit eligible late responses, correct within the seven-day window, and review immutable response history. Ambiguous results and connection failures support reconciliation and explicit same-key retry in the current screen. The Caregiver dashboard and monitoring reuse the authorized care reads with read-only controls. Both roles can read owned notifications and save account sound and vibration preferences.
+
+Local verification passed 75 frontend and 320 backend tests. The connected workflow used isolated data, mock email and mock push. Both local databases retained matching migration checksums and data snapshots. The frontend uses the existing 69 HTTP operations without backend contract changes. Android packaging and native push remain pending. [Route and API inventory](FRONTEND_ARCHITECTURE.md#web-parent-and-caregiver) · [Step 6.5 verification](design/verification/6.5/README.md)
+
 ## Final local acceptance
 
 The figures below are the recorded results of the December 14, 2026 backend acceptance run. This documentation update did not rerun the application suites.
@@ -150,6 +156,6 @@ Use the [handover guide and API inventory](BACKEND_HANDOVER.md), [Postman collec
 - **Live delivery — NOT VERIFIED.** Mock email and push acceptance passed. Local acceptance made no live Resend or Firebase calls. Provider acceptance, test inbox receipt, actual Android delivery, and Android channel behavior must each be checked with authorized credentials and devices. An ambiguous push may result in a duplicate notification.
 - **Dependencies and driver.** The acceptance audit recorded 19 moderate and 3 high findings overall. Its production tree reported three high records for one Effect advisory through Prisma and `@prisma/config`. No direct use of the affected decoder was found in CareCircle HTTP handlers. Validate a compatible Prisma update before release. The installed PostgreSQL driver queued concurrent calls originating inside Prisma's transaction interpreter during acceptance. Compatibility with `pg` 9 remains open. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
 - **Operations and privacy.** Validate the deployed HTTPS proxy topology and trusted IP configuration. Establish secret rotation, authentication metadata cleanup and retention, data privacy and deletion procedures, backup and restore verification, and pilot load and reliability checks. Keep active rate windows and refresh replay records intact through their required deadlines.
-- **Development gate.** Step 6.5 Parent and Caregiver Experience awaits explicit instruction. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
+- **Development gate.** Step 6.6 Android Integration awaits explicit instruction. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
 
 At the start of this documentation update, committed backend acceptance was present at `13ad74f` and `master` was aligned with `origin/master`.

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+﻿import { useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useParams } from "react-router-dom";
 import { Card, PageHeader, Badge } from "../../components/ui/display";
@@ -17,7 +17,7 @@ import "./care.css";
 
 export function CareWorkspaceHome() {
   const { role } = useWorkspace();
-  return role === "ADMIN" ? <AdminDashboard /> : <FamilyHome />;
+  return role !== "PARENT" ? <AdminDashboard /> : <FamilyHome />;
 }
 
 export function AdminDashboard() {
@@ -25,9 +25,9 @@ export function AdminDashboard() {
   const summary = useFamilyQuery(
     [...key, "dashboard"],
     (signal) => careApi.workspaceDashboard(workspace.id, signal),
-    role === "ADMIN",
+    role !== "PARENT",
   );
-  if (role !== "ADMIN") return <PageHeader title="Admin role required" />;
+  if (role === "PARENT") return <PageHeader title="Care overview unavailable" />;
   return (
     <div className="stack">
       <PageHeader title={workspace.name} description="Today’s care overview" />
@@ -103,12 +103,12 @@ function ParentPicker({ active = "" }: { active?: string }) {
 export function CareLayout() {
   const { parentId = "" } = useParams();
   const { role } = useWorkspace();
-  if (role !== "ADMIN") return <PageHeader title="Admin role required" />;
+  if (role === "PARENT") return <PageHeader title="Care overview unavailable" />;
   return <SelectedParent key={parentId} parentId={parentId} />;
 }
 
 function SelectedParent({ parentId }: { parentId: string }) {
-  const { key, workspace, profile, href } = useWorkspace();
+  const { key, workspace, profile, href, role } = useWorkspace();
   const query = useFamilyQuery([...key, "care-access", parentId], (signal) =>
     authorized(async () => {
       const parent = await familyApi.parent(parentId, signal);
@@ -154,6 +154,7 @@ function SelectedParent({ parentId }: { parentId: string }) {
             parent: {
               ...parent,
               canManageMedications:
+                role === "ADMIN" &&
                 !query.isFetching &&
                 parent.canManageMedications &&
                 parent.userId !== profile.user.id,
@@ -204,7 +205,7 @@ const statusLabels = {
   SKIPPED_REPORTED: "Reported Skipped",
   CANCELLED: "Cancelled",
 };
-export function DoseCard({ dose }: { dose: Dose }) {
+export function DoseCard({ dose, review = false }: { dose: Dose; review?: boolean }) {
   const { href } = useCare();
   const when = new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
@@ -219,11 +220,17 @@ export function DoseCard({ dose }: { dose: Dose }) {
       <p>
         {when} · {dose.timezone}
       </p>
+      <p>{dose.medicationSnapshot.doseInstructions}</p>
       <Badge tone="neutral">
         {dose.status === "UNCONFIRMED" && !dose.responseRequested
           ? "No confirmation requested"
           : statusLabels[dose.status]}
       </Badge>
+      {review && (
+        <Link className="button button-primary" to={href("/doses/" + dose.id)}>
+          Review dose
+        </Link>
+      )}
     </Card>
   );
 }
@@ -285,7 +292,7 @@ export function ParentDashboard() {
 
 export function FamilySchedule() {
   const { role } = useWorkspace();
-  return role === "ADMIN" ? <ScheduleList /> : <PendingFamilyArea />;
+  return role !== "PARENT" ? <ScheduleList /> : <PendingFamilyArea />;
 }
 function ScheduleList() {
   const { workspace, key, href } = useWorkspace();

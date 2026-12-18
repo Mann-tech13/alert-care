@@ -52,6 +52,15 @@ const doseSchema = z.object({
   timezone: z.string(),
   status: doseStatus,
   responseRequested: z.boolean(),
+  version: z.number().int().positive().optional(),
+  policySnapshot: z
+    .object({
+      mode,
+      graceMinutes: z.number(),
+      repeatEnabled: z.boolean(),
+      repeatMinutes: z.number().nullable(),
+    })
+    .optional(),
   medicationSnapshot: z.object({
     id,
     name: z.string(),
@@ -77,6 +86,7 @@ const summary = z.object({
   }),
   needsAttention: z.array(doseSchema),
   upcomingDoses: z.array(doseSchema),
+  doses: z.array(doseSchema).default([]),
 });
 const workspaceDashboard = z.object({ workspaceId: id, parents: z.array(summary) });
 const alertSchema = z.object({
@@ -100,6 +110,16 @@ const alertSchema = z.object({
 });
 const recipient = z.object({ memberId: id, displayName: z.string().nullable() });
 export type Dose = z.infer<typeof doseSchema>;
+export type DoseAction = "TAKEN" | "SKIPPED";
+const doseResponse = z.object({
+  doseId: id,
+  status: z.enum(["TAKEN_REPORTED", "SKIPPED_REPORTED"]),
+  version: z.number().int(),
+  eventId: id,
+  occurredAt: z.string(),
+});
+const preferences = z.object({ soundEnabled: z.boolean(), vibrationEnabled: z.boolean() });
+export type Preferences = z.infer<typeof preferences>;
 export type Schedule = z.infer<typeof scheduleSchema>;
 export type Medication = z.infer<typeof medicationSchema>;
 export type ReminderMode = z.infer<typeof mode>;
@@ -145,6 +165,11 @@ function write<T>(
   return api.json(path, schema, { ...proof, method, body }).then((r) => r.data);
 }
 export const careApi = {
+  respond: (id: string, body: { action: DoseAction; expectedVersion: number }, proof: Proof) =>
+    write("/doses/" + encodeURIComponent(id) + "/responses", doseResponse, "POST", proof, body),
+  preferences: (signal?: AbortSignal) => read("/me/notification-preferences", preferences, signal),
+  savePreferences: (value: Preferences, proof: Proof) =>
+    write("/me/notification-preferences", preferences, "PATCH", proof, value),
   workspaceDashboard: (id: string, signal?: AbortSignal) =>
     read(workspace(id) + "/dashboard", workspaceDashboard, signal),
   dashboard: (id: string, signal?: AbortSignal) => read(parent(id) + "/dashboard", summary, signal),

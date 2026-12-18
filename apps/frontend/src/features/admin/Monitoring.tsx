@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "../../components/ui/actions";
 import { Input, Select } from "../../components/ui/forms";
@@ -8,8 +8,9 @@ import { keys } from "../../app/query";
 import { useAuth } from "../auth/context";
 import { useFamilyList, useFamilyQuery, useFamilyWrite } from "../families/hooks";
 import { useWorkspace } from "../families/context";
+import type { FamilyRole } from "../families/api";
 import { More, ReadError, WriteError } from "../families/ui";
-import { PendingFamilyArea } from "../families/WorkspaceLayout";
+
 import { careApi, doseStatus } from "./api";
 import { authorized, useCare } from "./context";
 import { DoseCard } from "./AdminDashboard";
@@ -22,7 +23,7 @@ const statusText = {
   SKIPPED_REPORTED: "Reported Skipped",
   CANCELLED: "Cancelled",
 };
-export function Doses() {
+export function Doses({ parentHistory = false }: { parentHistory?: boolean }) {
   const { parent, key } = useCare();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -37,7 +38,7 @@ export function Doses() {
   return (
     <div className="stack">
       <PageHeader
-        title="Dose monitoring"
+        title={parentHistory ? "Medication history" : "Dose monitoring"}
         description="Review scheduled doses and reported responses."
       />
       <div className="care-grid">
@@ -170,15 +171,25 @@ export function ParentAlerts() {
 
 export function WorkspaceNotifications() {
   const { workspace, role } = useWorkspace();
-  return role === "ADMIN" ? <Notifications workspaceId={workspace.id} /> : <PendingFamilyArea />;
+  return <Notifications workspaceId={workspace.id} role={role} />;
 }
-export function Notifications({ workspaceId }: { workspaceId?: string }) {
+export function Notifications({ workspaceId, role }: { workspaceId?: string; role?: FamilyRole }) {
   const auth = useAuth();
   if (auth.state.status !== "authenticated") return null;
-  return <PersonalFeed userId={auth.state.profile.user.id} workspaceId={workspaceId} />;
+  return <PersonalFeed userId={auth.state.profile.user.id} workspaceId={workspaceId} role={role} />;
 }
-function PersonalFeed({ userId, workspaceId }: { userId: string; workspaceId?: string }) {
-  const key = workspaceId ? keys.workspace(userId, workspaceId) : keys.user(userId);
+function PersonalFeed({
+  userId,
+  workspaceId,
+  role,
+}: {
+  userId: string;
+  workspaceId?: string;
+  role?: FamilyRole;
+}) {
+  const key = workspaceId
+    ? [...keys.workspace(userId, workspaceId), "role", role]
+    : keys.user(userId);
   const list = useFamilyList([...key, "personal-notifications"], async (cursor, signal) => {
     const result = await careApi.notifications(cursor, signal);
     return workspaceId
@@ -230,6 +241,7 @@ function PersonalFeed({ userId, workspaceId }: { userId: string; workspaceId?: s
               id={alert.subjectId}
               expectedWorkspace={alert.workspaceId}
               queryKey={[...key, "notification-dose", alert.id]}
+              role={role}
             />
           )}
         </Card>
@@ -246,11 +258,14 @@ function NotificationDose({
   id,
   expectedWorkspace,
   queryKey,
+  role,
 }: {
   id: string;
   expectedWorkspace: string;
   queryKey: readonly unknown[];
+  role?: FamilyRole;
 }) {
+  const { state } = useAuth();
   const entry = useFamilyQuery(queryKey, (signal) =>
     authorized(async () => {
       const dose = await careApi.dose(id, signal);
@@ -261,12 +276,21 @@ function NotificationDose({
   if (entry.isError) return <ReadError error={entry.error} retry={() => void entry.refetch()} />;
   if (!entry.data) return <p>The linked dose is unavailable to your account.</p>;
   const dose = entry.data;
+  const own = state.status === "authenticated" && state.profile.activeParentId === dose.parentId;
   return (
     <div className="stack">
       <p>{dose.medicationSnapshot.name}</p>
       <Link
         to={
-          "/workspaces/" + dose.workspaceId + "/parents/" + dose.parentId + "/care/doses/" + dose.id
+          "/workspaces/" +
+          dose.workspaceId +
+          (own
+            ? "/history/" + dose.id + "?role=PARENT"
+            : "/parents/" +
+              dose.parentId +
+              "/care/doses/" +
+              dose.id +
+              (role ? "?role=" + role : ""))
         }
       >
         Open dose details

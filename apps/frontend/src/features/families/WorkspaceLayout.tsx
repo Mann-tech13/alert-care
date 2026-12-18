@@ -22,7 +22,13 @@ import { Skeleton } from "../../components/feedback/states";
 import { ReadError, More } from "./ui";
 import "./family.css";
 
-const roleFromArea = { admin: "ADMIN", caregiver: "CAREGIVER" } as const;
+const roleFromArea = {
+  admin: "ADMIN",
+  caregiver: "CAREGIVER",
+  today: "PARENT",
+  history: "PARENT",
+  "my-parent": "PARENT",
+} as const;
 export function WorkspaceLayout() {
   const auth = useAuth();
   const { workspaceId } = useParams();
@@ -60,7 +66,9 @@ function ActiveWorkspace({
   const roles = current.isSuccess ? current.data.roles : [];
   const requested =
     params.get("role") ??
-    roleFromArea[location.pathname.slice(base.length + 1) as keyof typeof roleFromArea];
+    roleFromArea[
+      location.pathname.slice(base.length + 1).split("/")[0] as keyof typeof roleFromArea
+    ];
   const role = roles.find((r) => r === requested) ?? roles[0];
   useLayoutEffect(
     () => () => {

@@ -4,15 +4,12 @@ import HomePage from "../pages/HomePage";
 import { RouteProblem } from "../pages/RoutePages";
 import { Skeleton } from "../components/feedback/states";
 import { AuthProvider } from "../features/auth/AuthProvider";
-import { AccountLayout, Onboarding, PendingEntry, SessionGate } from "../features/auth/Routes";
+import { AccountLayout, Onboarding, SessionGate } from "../features/auth/Routes";
 
 function familyRoute(path: string, load: NonNullable<RouteObject["lazy"]>): RouteObject {
   return { path, lazy: load };
 }
 
-const familyHome = async () => ({
-  Component: (await import("../features/families/FamilyPages")).FamilyHome,
-});
 const signIn = async () => ({ Component: (await import("../features/auth/AuthFlow")).default });
 const adminHome = async () => ({
   Component: (await import("../features/admin/AdminDashboard")).CareWorkspaceHome,
@@ -49,7 +46,7 @@ export const appRoutes: RouteObject[] = [
             children: [
               { index: true, lazy: adminHome },
               familyRoute("admin", adminHome),
-              familyRoute("caregiver", familyHome),
+              familyRoute("caregiver", adminHome),
               familyRoute("family", async () => ({
                 Component: (await import("../features/families/FamilyPages")).FamilyMembers,
               })),
@@ -118,9 +115,25 @@ export const appRoutes: RouteObject[] = [
                   })),
                 ],
               },
-              familyRoute("my-parent", async () => ({
-                Component: (await import("../features/families/Consent")).MyParent,
-              })),
+              {
+                lazy: async () => ({
+                  Component: (await import("../features/parent/ParentPages")).ParentLayout,
+                }),
+                children: [
+                  familyRoute("today", async () => ({
+                    Component: (await import("../features/parent/ParentPages")).ParentToday,
+                  })),
+                  familyRoute("history", async () => ({
+                    Component: (await import("../features/parent/ParentPages")).ParentHistory,
+                  })),
+                  familyRoute("history/:doseId", async () => ({
+                    Component: (await import("../features/parent/ParentPages")).ParentDose,
+                  })),
+                  familyRoute("my-parent", async () => ({
+                    Component: (await import("../features/parent/ParentPages")).ParentProfile,
+                  })),
+                ],
+              },
               familyRoute("access-requests", async () => ({
                 Component: (await import("../features/families/Consent")).OutgoingRequests,
               })),
@@ -130,12 +143,6 @@ export const appRoutes: RouteObject[] = [
               familyRoute("alerts", async () => ({
                 Component: (await import("../features/admin/Monitoring")).WorkspaceNotifications,
               })),
-              ...["today", "history"].map((path) =>
-                familyRoute(path, async () => ({
-                  Component: (await import("../features/families/WorkspaceLayout"))
-                    .PendingFamilyArea,
-                })),
-              ),
             ],
           },
           {
@@ -148,7 +155,19 @@ export const appRoutes: RouteObject[] = [
               familyRoute("onboarding/family/join", async () => ({
                 Component: (await import("../features/families/Invitations")).JoinFamily,
               })),
-              { path: "parent/today", element: <PendingEntry /> },
+              familyRoute("parent/:area", async () => ({
+                Component: (await import("../features/parent/ParentPages")).ParentAlias,
+              })),
+              familyRoute("parent/doses/:doseId", async () => ({
+                Component: (await import("../features/parent/ParentPages")).ParentAlias,
+              })),
+              familyRoute("parent/doses/:doseId/correct", async () => ({
+                Component: (await import("../features/parent/ParentPages")).ParentAlias,
+              })),
+              familyRoute("settings/notifications", async () => ({
+                Component: (await import("../features/parent/NotificationPreferences"))
+                  .NotificationPreferences,
+              })),
               familyRoute("alerts", async () => ({
                 Component: (await import("../features/admin/Monitoring")).Notifications,
               })),

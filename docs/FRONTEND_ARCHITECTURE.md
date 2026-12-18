@@ -101,6 +101,20 @@ Sensitive detail keys add Parent and resource identity to the account, workspace
 
 The router lazy-loads sign-in, the Admin dashboard, medication and schedule screens, and monitoring. See the [Step 6.4 verification record](design/verification/6.4/README.md) for build measurements and responsive checks.
 
+## WEB Parent and Caregiver
+
+Parent Today, History, dose detail and profile use `/workspaces/:workspaceId/today`, `/history`, `/history/:doseId`, and `/my-parent`. The `/parent/today`, `/parent/history`, `/parent/profile` and `/parent/doses/:doseId[/correct]` entry routes resolve the active Parent from the current account. The workspace route corroborates ownership and membership with `GET /parents/:id`.
+
+Today groups due, upcoming and earlier doses from `GET /parents/:id/dashboard`. History and detail use `GET /parents/:id/doses` and `GET /doses/:id`, with server filters, pagination and recorded snapshots. Times display in the occurrence’s zone. Gentle no-response remains neutral. Only the owning Parent context offers Taken and Skipped.
+
+The response screen submits `POST /doses/:id/responses` with session CSRF, the last observed version, and an idempotency key per action. The UI uses the exact seven-day interval as a presentation hint. Database time and the response endpoint decide eligibility. Corrections append events. A conflict refreshes the server state and requires a new explicit response. After an ambiguous outcome, the screen checks the recorded dose and lets the Parent explicitly retry the same operation. The draft and key live in memory for the current screen and are discarded on departure or reload. Reconnection never sends a queued write.
+
+Caregivers use `/workspaces/:workspaceId/caregiver` and the shared Parent care routes for authorized read-only summaries, medication and schedule details, dose history and Parent alerts. Current consent determines backend visibility. The role context disables management controls even for a user who also holds Admin and can manage from that separate context. Owned notifications share `GET /me/notifications` and `PATCH /me/notifications/:id/read`. A linked detail is fetched under current permission before it can open. The feed separates provider acceptance from an in-app read.
+
+`/settings/notifications` edits account sound and vibration through `GET/PATCH /me/notification-preferences`. Web uses the in-app feed. Native device behavior is assigned to Step 6.6.
+
+Protected queries stay in memory and use account, workspace, presentation role, Parent ID and relevant resource and filter keys. Scope changes cancel old reads. Authoritative denials clear private data, and reads revalidate on mount and focus. Cross-browser changes take effect when the viewer revalidates. [Verification, visual comparisons and build measurements](design/verification/6.5/README.md)
+
 ## Development and tests
 
 Use `npm run dev` at the repository root or run API and frontend independently. Visit `http://localhost:5173/__dev/design-system` for the component and role layout previews. Vite proxies `/api` to the local API at port 3000. Production serves the SPA and the API through one HTTPS origin. `VITE_API_BASE_URL` accepts a relative root path such as `/api/v1`, and `VITE_APP_NAME` accepts public branding text. Everything in `VITE_*` is public.

@@ -1,0 +1,18 @@
+.parent-care {
+  max-width: 52rem;
+  font-size: 1.1rem;
+}
+.parent-care h3 {
+  font-size: 1.2rem;
+}
+.parent-care .button {
+  min-height: 48px;
+}
+.dose-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+.dose-actions .button {
+  min-height: 56px;
+}
