@@ -287,6 +287,8 @@ After sign-in, use **Family setup** to create, join, or open a family. The activ
 
 ### Verify frontend/backend connectivity
 
+Admins can open **Home** for their authorized family dashboard, select a Parent, and open the Parent’s medication, dose, and alert views. With current MANAGE consent, they can review and activate a medication with its initial schedules or manage existing schedules. **Schedule** opens the family schedule, and the header bell opens owned notifications. [Admin workflow, API routes, and verification](docs/FRONTEND_ARCHITECTURE.md#web-admin-care)
+
 Start both applications with `npm run dev`, then open `http://localhost:5173`. The welcome page checks `GET /api/v1/health` and shows one of these states:
 
 - **Checking connection**

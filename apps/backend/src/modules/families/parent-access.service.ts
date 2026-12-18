@@ -28,6 +28,25 @@ const parentSelect = {
   user: { select: { displayName: true } },
 } as const;
 
+function followupEligibility(parent: { id: string; workspaceId: string; userId: string }) {
+  return {
+    workspaceId: parent.workspaceId,
+    userId: { not: parent.userId },
+    status: "ACTIVE",
+    workspace: { status: "ACTIVE" },
+    user: { status: "ACTIVE" },
+    roles: { some: { role: { in: ["ADMIN", "CAREGIVER"] } } },
+    receivedAccessGrants: {
+      some: {
+        workspaceId: parent.workspaceId,
+        parentId: parent.id,
+        status: "ACTIVE",
+        scopes: { hasEvery: ["VIEW", "FOLLOWUP"] },
+      },
+    },
+  } satisfies Prisma.WorkspaceMemberWhereInput;
+}
+
 async function parentContext(
   tx: Prisma.TransactionClient,
   actor: string,
@@ -109,36 +128,84 @@ export class ParentAccessService {
     return page(rows, args.take, ({ user, ...row }) => ({ ...row, displayName: user.displayName }));
   }
 
+  private async allowsScope(
+    tx: Prisma.TransactionClient,
+    actor: string,
+    { parent, member }: Awaited<ReturnType<typeof parentContext>>,
+    scope: AccessScope,
+  ) {
+    if (parent.userId === actor) return scope === "VIEW";
+    if (scope === "FOLLOWUP") {
+      return Boolean(
+        await tx.workspaceMember.findFirst({
+          where: { ...followupEligibility(parent), id: member.id },
+          select: { id: true },
+        }),
+      );
+    }
+    if (!eligibleScopes(member, ["VIEW", scope]).includes(scope)) return false;
+    const grant = await tx.profileAccessGrant.findFirst({
+      where: {
+        workspaceId: parent.workspaceId,
+        parentId: parent.id,
+        granteeMemberId: member.id,
+        status: "ACTIVE",
+        scopes: { hasEvery: ["VIEW", scope] },
+      },
+    });
+    return Boolean(grant);
+  }
+
   async requireScope(
     tx: Prisma.TransactionClient,
     actor: string,
     parentId: string,
     scope: AccessScope,
   ) {
-    const { parent, member } = await parentContext(tx, actor, parentId, false);
-    if (parent.userId === actor && scope === "VIEW") return parent;
-    if (
-      !eligibleScopes(member, ["VIEW", ...(scope === "VIEW" ? [] : [scope])]).includes(scope) ||
-      actor === parent.userId
-    ) {
+    const context = await parentContext(tx, actor, parentId, false);
+    if (!(await this.allowsScope(tx, actor, context, scope)))
       throw familyError(403, "Parent permission required.", "CONSENT_REQUIRED");
-    }
-    const grant = await tx.profileAccessGrant.findFirst({
-      where: {
-        workspaceId: parent.workspaceId,
-        parentId,
-        granteeMemberId: member.id,
-        status: "ACTIVE",
-        scopes: { hasEvery: ["VIEW", scope] },
-      },
-    });
-    if (!grant) throw familyError(403, "Parent permission required.", "CONSENT_REQUIRED");
-    return parent;
+    return context.parent;
   }
 
   async get(actor: string, parentId: string) {
-    const { user, ...parent } = await this.requireScope(this.prisma, actor, parentId, "VIEW");
-    return { ...parent, displayName: user.displayName };
+    return this.prisma.$transaction(
+      async (tx) => {
+        const context = await parentContext(tx, actor, parentId, false);
+        if (!(await this.allowsScope(tx, actor, context, "VIEW")))
+          throw familyError(403, "Parent permission required.", "CONSENT_REQUIRED");
+        const { user, ...parent } = context.parent;
+        return {
+          ...parent,
+          displayName: user.displayName,
+          canManageMedications: await this.allowsScope(tx, actor, context, "MANAGE"),
+        };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+
+  followupRecipients(actor: string, parentId: string, query: FamilyPageQuery) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const parent = await this.requireScope(tx, actor, parentId, "MANAGE");
+        const args = pageArgs(query);
+        const where = followupEligibility(parent);
+        await verifyCursor(args, (id) =>
+          tx.workspaceMember.findFirst({ where: { ...where, id }, select: { id: true } }),
+        );
+        const rows = await tx.workspaceMember.findMany({
+          ...args,
+          where,
+          select: { id: true, user: { select: { displayName: true } } },
+        });
+        return page(rows, args.take, ({ id, user }) => ({
+          memberId: id,
+          displayName: user.displayName,
+        }));
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 
   async grants(actor: string, parentId: string, query: FamilyPageQuery) {

@@ -1,4 +1,4 @@
-# CareCircle frontend foundation
+﻿# CareCircle frontend foundation
 
 Steps 6.1 and 6.2 provide the design system, application shells, WEB email OTP, session recovery, authenticated onboarding, profile editing, and owned-session management. Step 6.3 adds family workspaces, membership and roles, invitations, Parent profiles, and individual consent.
 
@@ -74,6 +74,32 @@ Invitations are personal and require the recipient’s verified email. The curre
 Membership role assignment or invitation acceptance activates the single eligible Parent profile. Removing the Parent role or membership uses the backend’s departure workflow. Workspace membership grants access to the minimal Parent roster. Full Parent details require ownership or VIEW consent. An Admin can request access on their own behalf. Parents can approve an eligible subset, decline, grant access directly to eligible individuals, edit active grants, revoke access, and review consent history. MANAGE requires VIEW and an Admin role. FOLLOWUP requires VIEW and an Admin or Caregiver role.
 
 Workspace and role changes cancel and remove the previous scope. Family reads revalidate on mount and focus. Protected Parent details are hidden while revalidating and an authoritative denial replaces previously cached detail. Mutations refresh affected queries and never replay automatically. Where a backend response is ambiguous, review the refreshed state before taking further action. Schedule, dose, dashboard, and alert experiences remain future work.
+
+## WEB Admin care
+
+The Admin home loads the workspace dashboard, and the Parent selector uses the minimal family roster. A selected Parent loads their own dashboard and authorized care views. Counts, attention items, upcoming doses, and recorded status come from the server. Gentle no-response is neutral. An unconfirmed dose is shown as unconfirmed.
+
+Under `/workspaces/:workspaceId`, the Admin route inventory is:
+
+| Route suffix                                                                                                              | Integrated API operations                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root and `/admin`                                                                                                         | `GET /workspaces/:id/dashboard` and Parent roster                                                                                                                                                                                                    |
+| `/parents/:parentId/care`                                                                                                 | `GET /parents/:id` and `GET /parents/:id/dashboard`                                                                                                                                                                                                  |
+| `/medications`, `/medications/new`, `/medications/:medicationId`, and `/medications/:medicationId/edit` under Parent care | List and atomically create with `GET/POST /parents/:id/medications`. Inspect and edit with `GET/PATCH /medications/:id`. Pause, resume and archive use the corresponding `POST` actions.                                                             |
+| `/schedules` at workspace level and `/schedules/:scheduleId` or `/edit` under Parent care                                 | List authorized schedules with `GET /workspaces/:id/schedules`. Add from medication detail with `POST /medications/:id/schedules`. Inspect and edit with `GET/PATCH /schedules/:id`. Pause, resume and archive use the corresponding `POST` actions. |
+| `/doses` and `/doses/:doseId` under Parent care                                                                           | `GET /parents/:id/doses` with local-date and status filters, and `GET /doses/:id` for an occurrence snapshot and response history                                                                                                                    |
+| `/alerts` under Parent care                                                                                               | `GET /parents/:id/alerts`                                                                                                                                                                                                                            |
+| `/alerts` at workspace or account level                                                                                   | `GET /me/notifications`, `PATCH /me/notifications/:id/read`, and an authorization-checked linked dose read                                                                                                                                           |
+
+`canManageMedications` on Parent detail is calculated from current membership, activity, role and consent. VIEW-only recipients can read permitted data, and the Parent’s own profile remains ineligible for management. The recipient picker uses the paginated `GET /parents/:id/follow-up-recipients` result. It contains only the member ID and display name for eligible recipients. Missing recipients must be removed explicitly by the editor. The backend revalidates each selection during every schedule write.
+
+Schedules support daily or selected ISO weekdays, distinct local reminder times, an IANA zone, and inclusive dates. The form keeps date-only values as strings and uses the Parent’s zone for new schedules. Dose displays use the occurrence’s recorded zone and instructions. The server generates occurrences and owns DST handling. Gentle reminders offer optional response. Confirmation requested uses a 30-minute window. Family follow-up uses 15, 30, 60, or 120 minutes and explicit individual recipients. Confirmation and family follow-up can repeat once before the applicable deadline, with ten minutes as the default.
+
+Versioned edits and lifecycle actions refresh affected queries. After conflict, the editor displays the current version and requires a review step before resubmission. Create operations preserve their idempotency key when the payload stays the same. Requests use session CSRF and mutations do not retry automatically. Medication and schedule activation, reconciliation and historical retention follow the existing backend.
+
+Sensitive detail keys add Parent and resource identity to the account, workspace and role scopes. Leaving a Parent or receiving an authoritative access denial clears the affected scope. Protected reads revalidate on mount and browser focus. Permission changes in another browser appear on the next revalidation. Notifications use per-item unread status and distinguish provider acceptance from in-app read.
+
+The router lazy-loads sign-in, the Admin dashboard, medication and schedule screens, and monitoring. See the [Step 6.4 verification record](design/verification/6.4/README.md) for build measurements and responsive checks.
 
 ## Development and tests
 

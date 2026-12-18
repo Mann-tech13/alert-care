@@ -19,6 +19,9 @@ const messages: Record<string, string> = {
   INVITATION_USED: "This invitation has already been used, declined, or cancelled.",
   IDEMPOTENCY_CONFLICT: "This request conflicts with a previous attempt. Check the latest status.",
   CONSENT_REQUIRED: "The Parent has not granted access to these details.",
+  VERSION_CONFLICT: "This item changed. Review the current information before submitting again.",
+  INVALID_RECURRENCE: "Review the schedule dates, reminder times, and reminder settings.",
+  INVALID_TRANSITION: "This change is unavailable for the current status.",
 };
 function writeMessage(error: unknown) {
   if (error instanceof ApiError && messages[error.code]) return messages[error.code];

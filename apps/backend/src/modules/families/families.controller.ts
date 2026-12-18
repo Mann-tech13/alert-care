@@ -12,7 +12,7 @@ import {
   Query,
 } from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { authRequired } from "../auth/auth-transport";
 import type { AuthenticatedRequest } from "../auth/authentication.guard";
 import { FamiliesService } from "./families.service";
@@ -183,8 +183,65 @@ export class ParentAccessController {
   constructor(private readonly parents: ParentAccessService) {}
 
   @Get(":id")
+  @ApiOkResponse({
+    description:
+      "Authorized Parent detail with the caller’s current medication-management capability.",
+    schema: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            workspaceId: { type: "string", format: "uuid" },
+            memberId: { type: "string", format: "uuid" },
+            userId: { type: "string", format: "uuid" },
+            timezone: { type: "string" },
+            displayName: { type: "string", nullable: true },
+            canManageMedications: { type: "boolean" },
+          },
+        },
+        meta: { type: "object", properties: { requestId: { type: "string" } } },
+      },
+    },
+  })
   get(@Actor() actor: string, @Param("id", ParseUUIDPipe) id: string) {
     return this.parents.get(actor, id);
+  }
+
+  @Get(":id/follow-up-recipients")
+  @ApiOkResponse({
+    description: "Current eligible recipients for an Admin with MANAGE consent.",
+    schema: {
+      type: "object",
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              memberId: { type: "string", format: "uuid" },
+              displayName: { type: "string", nullable: true },
+            },
+          },
+        },
+        page: {
+          type: "object",
+          properties: {
+            nextCursor: { type: "string", nullable: true },
+            hasMore: { type: "boolean" },
+          },
+        },
+        meta: { type: "object", properties: { requestId: { type: "string" } } },
+      },
+    },
+  })
+  followupRecipients(
+    @Actor() actor: string,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query() query: FamilyPageQuery,
+  ) {
+    return this.parents.followupRecipients(actor, id, query);
   }
 
   @Get(":id/access-grants")

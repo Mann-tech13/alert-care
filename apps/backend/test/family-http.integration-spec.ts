@@ -576,6 +576,103 @@ async function accept(invitee: Actor, key = randomUUID()) {
   );
 }
 
+it("returns effective medication capability and only currently eligible follow-up recipients", async () => {
+  const [admin, parent, caregiver, viewer, outsider] = await Promise.all(
+    Array.from({ length: 5 }, () => account()),
+  );
+  const family = await workspace(admin);
+  const other = await workspace(outsider);
+  await invite(admin, family.id, parent, ["PARENT", "ADMIN"]);
+  const parentMember = await accept(parent);
+  await invite(admin, family.id, caregiver, ["CAREGIVER"]);
+  const caregiverMember = await accept(caregiver);
+  await invite(admin, family.id, viewer, ["ADMIN"]);
+  const viewerMember = await accept(viewer);
+  const [profile] = data<{ id: string }[]>(
+    await get(parent, `/workspaces/${family.id}/parents`).expect(200),
+  );
+  const path = `/parents/${profile.id}`;
+  const recipients = path + "/follow-up-recipients";
+  const grant = (memberId: string, scopes: string[]) =>
+    post(parent, path + "/access-grants").send({ memberId, scopes });
+  const capability = async (actor: Actor, expected: boolean) =>
+    expect(data(await get(actor, path).expect(200))).toMatchObject({
+      canManageMedications: expected,
+    });
+  await capability(parent, false);
+  await get(parent, recipients).expect(403);
+  await get(outsider, path).expect(404);
+  await get(outsider, recipients).expect(404);
+  await grant(other.memberId, ["VIEW", "FOLLOWUP"]).expect(404);
+  await get(admin, path).expect(403);
+  const adminGrant = data<{ id: string }>(
+    await grant(family.memberId, ["VIEW", "MANAGE"]).expect(201),
+  );
+  await capability(admin, true);
+  expect(data(await get(admin, recipients).expect(200))).toEqual([]);
+  await get(admin, path + "/access-grants").expect(404);
+  await get(admin, recipients + "?limit=0").expect(400);
+  await get(admin, recipients + "?cursor=invalid").expect(400);
+  await grant(viewerMember.memberId, ["VIEW", "FOLLOWUP"]).expect(201);
+  await capability(viewer, false);
+  await get(viewer, recipients).expect(403);
+  await grant(caregiverMember.memberId, ["FOLLOWUP"]).expect(400);
+  const caregiverGrant = data<{ id: string }>(
+    await grant(caregiverMember.memberId, ["VIEW", "FOLLOWUP"]).expect(201),
+  );
+  await capability(caregiver, false);
+  await get(caregiver, recipients).expect(403);
+  const first = await get(admin, recipients + "?limit=1").expect(200);
+  const nextCursor = (first.body as { page: { nextCursor: string } }).page.nextCursor;
+  const second = await get(admin, recipients + "?limit=1&cursor=" + nextCursor).expect(200);
+  expect([...data<object[]>(first), ...data<object[]>(second)]).toEqual([
+    { memberId: viewerMember.memberId, displayName: "Test Family Member" },
+    { memberId: caregiverMember.memberId, displayName: "Test Family Member" },
+  ]);
+  expect(data(await get(admin, recipients + "?limit=1").expect(200))).toEqual(data(first));
+  await patch(parent, path + "/access-grants/" + caregiverGrant.id)
+    .send({ scopes: ["VIEW"] })
+    .expect(200);
+  await post(admin, path + "/medications")
+    .set("Idempotency-Key", randomUUID())
+    .send({
+      name: "Selection snapshot test",
+      doseInstructions: "Fixture",
+      schedules: [
+        {
+          startDate: "2020-01-01",
+          localTimes: ["09:00"],
+          recurrence: { type: "DAILY" },
+          mode: "FAMILY_FOLLOWUP",
+          followupMemberIds: [caregiverMember.memberId],
+        },
+      ],
+    })
+    .expect(403);
+  await patch(parent, `/workspaces/${family.id}/members/${viewerMember.memberId}`)
+    .send({ roles: ["CAREGIVER"] })
+    .expect(200);
+  await remove(admin, `/workspaces/${family.id}/members/${viewerMember.memberId}`).expect(200);
+  expect(data(await get(admin, recipients).expect(200))).toEqual([]);
+  await patch(parent, path + "/access-grants/" + adminGrant.id)
+    .send({ scopes: ["VIEW"] })
+    .expect(200);
+  await capability(admin, false);
+  await patch(parent, path + "/access-grants/" + adminGrant.id)
+    .send({ scopes: ["VIEW", "MANAGE"] })
+    .expect(200);
+  await patch(parent, `/workspaces/${family.id}/members/${family.memberId}`)
+    .send({ roles: ["CAREGIVER"] })
+    .expect(200);
+  await capability(admin, false);
+  await remove(parent, path + "/access-grants/" + adminGrant.id).expect(200);
+  await get(admin, path).expect(403);
+  await patch(parent, `/workspaces/${family.id}/members/${parentMember.memberId}`)
+    .send({ roles: ["ADMIN"] })
+    .expect(200);
+  await get(parent, path).expect(404);
+});
+
 it("creates an isolated workspace, rotates and consumes an invitation, and creates a unique Parent profile", async () => {
   const admin = await account(),
     parent = await account(),

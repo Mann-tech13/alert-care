@@ -53,3 +53,4 @@ Trusted proxy topology, IPv6 subnet grouping, specific OTP record-retention dura
 - Generate occurrences using a rolling 14-day horizon.
 - An enabled automatic repeat defaults to ten minutes when unspecified and must precede the confirmation deadline.
 - A Parent may never manage their own medication schedule, including when they also hold the Admin role.
+- Step 6.4 adds a caller-specific `canManageMedications` field to authorized Parent detail and a paginated follow-up recipient list for callers with current medication-management authorization. The list contains only member IDs and display names. Schedule writes recheck eligibility, and the full grant and consent history APIs remain Parent-only.

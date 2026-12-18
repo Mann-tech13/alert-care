@@ -183,6 +183,11 @@ export function ParentDetails() {
         <section className="family-card stack">
           <h2>{parent.displayName ?? "Parent profile"}</h2>
           <p>Active · Time zone {parent.timezone}</p>
+          {role === "ADMIN" && (
+            <Link className="button button-secondary" to={href("/parents/" + parentId + "/care")}>
+              Open care overview
+            </Link>
+          )}
           {ownProfile && parent.userId === profile.user.id && (
             <Link className="button button-primary" to={href("/parents/" + parentId + "/access")}>
               Manage shared access

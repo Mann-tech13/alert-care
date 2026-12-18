@@ -4,7 +4,6 @@ import HomePage from "../pages/HomePage";
 import { RouteProblem } from "../pages/RoutePages";
 import { Skeleton } from "../components/feedback/states";
 import { AuthProvider } from "../features/auth/AuthProvider";
-import AuthFlow from "../features/auth/AuthFlow";
 import { AccountLayout, Onboarding, PendingEntry, SessionGate } from "../features/auth/Routes";
 
 function familyRoute(path: string, load: NonNullable<RouteObject["lazy"]>): RouteObject {
@@ -13,6 +12,10 @@ function familyRoute(path: string, load: NonNullable<RouteObject["lazy"]>): Rout
 
 const familyHome = async () => ({
   Component: (await import("../features/families/FamilyPages")).FamilyHome,
+});
+const signIn = async () => ({ Component: (await import("../features/auth/AuthFlow")).default });
+const adminHome = async () => ({
+  Component: (await import("../features/admin/AdminDashboard")).CareWorkspaceHome,
 });
 
 export const appRoutes: RouteObject[] = [
@@ -30,10 +33,7 @@ export const appRoutes: RouteObject[] = [
       { path: "welcome", element: <HomePage /> },
       {
         element: <SessionGate />,
-        children: [
-          { path: "sign-in", element: <AuthFlow /> },
-          { path: "sign-in/verify", element: <AuthFlow /> },
-        ],
+        children: [familyRoute("sign-in", signIn), familyRoute("sign-in/verify", signIn)],
       },
       familyRoute("invitations/accept", async () => ({
         Component: (await import("../features/families/Invitations")).InvitationLink,
@@ -47,8 +47,8 @@ export const appRoutes: RouteObject[] = [
               Component: (await import("../features/families/WorkspaceLayout")).WorkspaceLayout,
             }),
             children: [
-              { index: true, lazy: familyHome },
-              familyRoute("admin", familyHome),
+              { index: true, lazy: adminHome },
+              familyRoute("admin", adminHome),
               familyRoute("caregiver", familyHome),
               familyRoute("family", async () => ({
                 Component: (await import("../features/families/FamilyPages")).FamilyMembers,
@@ -74,13 +74,63 @@ export const appRoutes: RouteObject[] = [
               familyRoute("parents/:parentId/access", async () => ({
                 Component: (await import("../features/families/Consent")).ParentConsent,
               })),
+              {
+                path: "parents/:parentId/care",
+                lazy: async () => ({
+                  Component: (await import("../features/admin/AdminDashboard")).CareLayout,
+                }),
+                children: [
+                  {
+                    index: true,
+                    lazy: async () => ({
+                      Component: (await import("../features/admin/AdminDashboard")).ParentDashboard,
+                    }),
+                  },
+                  familyRoute("medications", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).MedicationList,
+                  })),
+                  familyRoute("medications/new", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).CreateMedication,
+                  })),
+                  familyRoute("medications/:medicationId", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).MedicationDetail,
+                  })),
+                  familyRoute("medications/:medicationId/edit", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).EditMedication,
+                  })),
+                  familyRoute("medications/:medicationId/schedules/new", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).CreateSchedule,
+                  })),
+                  familyRoute("schedules/:scheduleId", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).ScheduleDetail,
+                  })),
+                  familyRoute("schedules/:scheduleId/edit", async () => ({
+                    Component: (await import("../features/admin/MedicationPages")).EditSchedule,
+                  })),
+                  familyRoute("doses", async () => ({
+                    Component: (await import("../features/admin/Monitoring")).Doses,
+                  })),
+                  familyRoute("doses/:doseId", async () => ({
+                    Component: (await import("../features/admin/Monitoring")).DoseDetails,
+                  })),
+                  familyRoute("alerts", async () => ({
+                    Component: (await import("../features/admin/Monitoring")).ParentAlerts,
+                  })),
+                ],
+              },
               familyRoute("my-parent", async () => ({
                 Component: (await import("../features/families/Consent")).MyParent,
               })),
               familyRoute("access-requests", async () => ({
                 Component: (await import("../features/families/Consent")).OutgoingRequests,
               })),
-              ...["today", "history", "schedules", "alerts"].map((path) =>
+              familyRoute("schedules", async () => ({
+                Component: (await import("../features/admin/AdminDashboard")).FamilySchedule,
+              })),
+              familyRoute("alerts", async () => ({
+                Component: (await import("../features/admin/Monitoring")).WorkspaceNotifications,
+              })),
+              ...["today", "history"].map((path) =>
                 familyRoute(path, async () => ({
                   Component: (await import("../features/families/WorkspaceLayout"))
                     .PendingFamilyArea,
@@ -99,7 +149,9 @@ export const appRoutes: RouteObject[] = [
                 Component: (await import("../features/families/Invitations")).JoinFamily,
               })),
               { path: "parent/today", element: <PendingEntry /> },
-              { path: "alerts", element: <PendingEntry /> },
+              familyRoute("alerts", async () => ({
+                Component: (await import("../features/admin/Monitoring")).Notifications,
+              })),
               {
                 path: "settings",
                 lazy: async () => ({

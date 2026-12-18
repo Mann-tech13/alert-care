@@ -55,7 +55,12 @@ const previewSchema = z.object({
 });
 const acceptedSchema = z.object({ workspaceId: id, memberId: id, status: z.literal("ACCEPTED") });
 const rosterSchema = z.object({ id, memberId: id, displayName: z.string().nullable() });
-const parentSchema = rosterSchema.extend({ workspaceId: id, userId: id, timezone: z.string() });
+const parentSchema = rosterSchema.extend({
+  workspaceId: id,
+  userId: id,
+  timezone: z.string(),
+  canManageMedications: z.boolean().default(false),
+});
 export type Parent = z.infer<typeof parentSchema>;
 const requestSchema = z.object({
   id,

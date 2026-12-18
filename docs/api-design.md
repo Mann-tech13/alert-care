@@ -40,7 +40,8 @@ Authorization shorthand: A=active Admin; P=own Parent profile; V=own or active A
 | POST /invitations/:id/resend               | A                | rotate token, new expiry, request email                                          |
 | POST /invitations/:id/cancel               | A                | revoke pending invitation                                                        |
 | GET /workspaces/:id/parents                | Member           | minimal roster; medical details only for V                                       |
-| GET /parents/:id                           | V                | profile                                                                          |
+| GET /parents/:id                           | V                | profile and caller-specific `canManageMedications`                               |
+| GET /parents/:id/follow-up-recipients      | M                | paginated eligible recipients with `memberId` and `displayName` only             |
 | GET /parents/:id/access-grants             | P                | current grants                                                                   |
 | POST /parents/:id/access-grants            | P                | memberId, scopes → grant + consent                                               |
 | PATCH /parents/:id/access-grants/:grantId  | P                | scopes → updated grant                                                           |

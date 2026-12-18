@@ -1450,7 +1450,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["parents", "{{parentId}}"]
             },
-            "description": "Use an account with the role and consent required by the API catalog."
+            "description": "Use an account with the role and consent required by the API catalog. The authorized response includes canManageMedications for the current caller."
           },
           "event": [
             {
@@ -1470,6 +1470,66 @@
                   "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
                   "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
                   "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List eligible follow-up recipients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parents/{{parentId}}/follow-up-recipients?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["parents", "{{parentId}}", "follow-up-recipients"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires current medication management permission. The paginated result contains only memberId and displayName. Schedule writes independently revalidate selection."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('carecircleTransport', 'protected');",
+                  "const transport = pm.variables.get('carecircleTransport');",
+                  "const android = transport === 'native' || transport === 'refresh' || (transport !== 'csrf' && pm.environment.get('platform') === 'ANDROID');",
+                  "if (transport !== 'public') {",
+                  "  if (android) {",
+                  "    pm.request.headers.upsert({key: 'X-CareCircle-Transport', value: 'android'});",
+                  "    if (transport === 'native' || transport === 'protected') pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + pm.environment.get('accessToken')});",
+                  "  } else {",
+                  "    pm.request.headers.upsert({key: 'Origin', value: pm.environment.get('webOrigin')});",
+                  "    if (transport === 'csrf' && pm.environment.get('csrfBootstrap') === 'preauth') pm.request.headers.upsert({key: 'X-CSRF-Bootstrap', value: 'preauth'});",
+                  "    if (pm.request.method !== 'GET') pm.request.headers.upsert({key: 'X-CSRF-Proof', value: pm.environment.get('csrfProof')});",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const envelope = pm.response.json();",
+                  "  pm.environment.set('cursor', envelope.page?.nextCursor || '');",
                   "}"
                 ]
               }

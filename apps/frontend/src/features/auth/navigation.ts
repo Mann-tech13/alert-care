@@ -1,5 +1,5 @@
-const workspace =
-  /^\/workspaces\/[a-zA-Z0-9_-]+(?:\/(?:admin|caregiver|family(?:\/(?:members\/[a-zA-Z0-9_-]+|invitations(?:\/[a-zA-Z0-9_-]+)?))?|schedules|today|history|alerts|my-parent|access-requests|parents(?:\/[a-zA-Z0-9_-]+(?:\/access)?)?))?$/;
+﻿const workspace =
+  /^\/workspaces\/[a-zA-Z0-9_-]+(?:\/(?:admin|caregiver|family(?:\/(?:members\/[a-zA-Z0-9_-]+|invitations(?:\/[a-zA-Z0-9_-]+)?))?|schedules|today|history|alerts|my-parent|access-requests|parents(?:\/[a-zA-Z0-9_-]+(?:\/(?:access|care(?:\/(?:medications(?:\/[a-zA-Z0-9_-]+(?:\/(?:edit|schedules\/new))?)?|schedules\/[a-zA-Z0-9_-]+(?:\/edit)?|doses(?:\/[a-zA-Z0-9_-]+)?|alerts))?))?)?))?$/;
 const routes = new Set([
   "/onboarding/family",
   "/onboarding/family/create",
