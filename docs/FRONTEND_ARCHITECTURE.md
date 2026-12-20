@@ -115,6 +115,14 @@ Caregivers use `/workspaces/:workspaceId/caregiver` and the shared Parent care r
 
 Protected queries stay in memory and use account, workspace, presentation role, Parent ID and relevant resource and filter keys. Scope changes cancel old reads. Authoritative denials clear private data, and reads revalidate on mount and focus. Cross-browser changes take effect when the viewer revalidates. [Verification, visual comparisons and build measurements](design/verification/6.5/README.md)
 
+## Native Android platform
+
+The Android build packages the existing route tree and feature modules in Capacitor. The Vite Android mode supplies a native shell, Android-only device settings, and a native API transport. The WEB build excludes the bridge and retains its cookie and CSRF behavior.
+
+Native startup validates the protected credential record and revalidates `GET /me`. The refresh coordinator serializes rotation and persists the complete encrypted replacement before releasing requests. Confirmed admission throttling honors Retry-After. An ambiguous result or unresolved marker requires fresh authentication. Feature writes keep their original version and idempotency semantics and are never replayed automatically after an ambiguous network outcome.
+
+The Android runtime revalidates on foreground entry and manages the installation and notification permission against the current account. Notification taps resolve an opaque alert ID against the current owned feed before a separate dose read and protected navigation. Platform-level state and device management are separate from the existing WEB and account preference components. [Android handover](ANDROID_HANDOVER.md)
+
 ## Development and tests
 
 Use `npm run dev` at the repository root or run API and frontend independently. Visit `http://localhost:5173/__dev/design-system` for the component and role layout previews. Vite proxies `/api` to the local API at port 3000. Production serves the SPA and the API through one HTTPS origin. `VITE_API_BASE_URL` accepts a relative root path such as `/api/v1`, and `VITE_APP_NAME` accepts public branding text. Everything in `VITE_*` is public.

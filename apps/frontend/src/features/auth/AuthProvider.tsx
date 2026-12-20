@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { clearProtectedQueries } from "../../app/query";
@@ -67,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setInvitation(null);
     setExpired(true);
     identity.current = null;
+    if (import.meta.env.MODE === "android") {
+      await (await import("../../platform/android/transport")).androidSession.invalidate();
+    }
     await client.cancelQueries({ queryKey: sessionKey });
     client.setQueryData<Profile | null>(sessionKey, null);
     await clearProtectedQueries(client);
@@ -136,6 +139,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await sessionMutation(logoutRequest);
     } catch (error) {
       if (statusIs(error, 401)) return;
+      if (import.meta.env.MODE === "android") {
+        setLogoutUnconfirmed(true);
+        throw error;
+      }
       if (!(error instanceof TransportError) && !statusIs(error, 503)) throw error;
       setLogoutUnconfirmed(true);
       if (await refresh()) {
@@ -143,6 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw error;
       }
     }
+    await invalidated();
+    setLogoutUnconfirmed(false);
+    setExpired(false);
+  }
+
+  async function localLogout() {
     await invalidated();
     setLogoutUnconfirmed(false);
     setExpired(false);
@@ -168,6 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestCode,
         verifyCode,
         logout,
+        localLogout: import.meta.env.MODE === "android" ? localLogout : undefined,
         sessionMutation,
         invalidated,
       }}

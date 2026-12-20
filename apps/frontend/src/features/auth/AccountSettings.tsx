@@ -13,6 +13,8 @@ import type { Profile, Session } from "./api";
 import { useAuth } from "./context";
 import { AuthFeedback } from "./feedback";
 import { description } from "./errors";
+import { nativeBuild } from "../../platform/mode";
+import { LocalSignOut } from "./LocalSignOut";
 
 export function AccountSettings() {
   const { state } = useAuth();
@@ -80,6 +82,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       {error instanceof SignOutUnconfirmed ? (
         <Alert title="Sign-out could not be confirmed" tone="error">
           {description(error.cause, "Try signing out again.")}
+          {nativeBuild && <LocalSignOut />}
         </Alert>
       ) : (
         error !== null && (
@@ -110,6 +113,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <Link className="button button-secondary" to="/settings/notifications">
         Notification preferences
       </Link>
+      {nativeBuild && (
+        <Link className="button button-secondary" to="/settings/devices">
+          Android notifications and devices
+        </Link>
+      )}
       <Button
         variant="danger"
         loading={signingOut}

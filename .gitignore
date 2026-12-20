@@ -45,3 +45,5 @@ coverage/
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+.android-tools/
+dist-android/

@@ -11,6 +11,7 @@ const routes = new Set([
   "/parent/history",
   "/parent/profile",
   "/settings/notifications",
+  "/settings/devices",
   "/alerts",
 ]);
 

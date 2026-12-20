@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { api, ApiError } from "../../lib/api/client";
 
 const role = z.enum(["ADMIN", "PARENT", "CAREGIVER"]);
@@ -65,6 +65,7 @@ export function createProofStore() {
       stamps.clear();
     },
     async get(purpose: "preauth" | "session", signal?: AbortSignal) {
+      if (import.meta.env.MODE === "android") return "";
       const cached = stamps.get(purpose);
       if (cached && cached.expiresAt > Date.now() + 10_000) return cached.proof;
       const revision = generation;
@@ -89,13 +90,24 @@ export async function requestOtp(email: string, csrfProof: string, signal?: Abor
     })
   ).data;
 }
-export function verifyOtp(
+export async function verifyOtp(
   email: string,
   challengeId: string,
   code: string,
   csrfProof: string,
   signal?: AbortSignal,
 ) {
+  if (import.meta.env.MODE === "android") {
+    const { androidIssued } = await import("../../platform/android/session");
+    const { androidSession } = await import("../../platform/android/transport");
+    const result = await api.json("/auth/otp/verify", androidIssued, {
+      method: "POST",
+      body: { email, challengeId, code, platform: "ANDROID" },
+      signal,
+    });
+    await androidSession.establish(result.data, signal);
+    return;
+  }
   return api.json(
     "/auth/otp/verify",
     z.object({

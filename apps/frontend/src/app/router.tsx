@@ -1,5 +1,6 @@
 ﻿import { createBrowserRouter, Outlet, ScrollRestoration } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import HomePage from "../pages/HomePage";
 import { RouteProblem } from "../pages/RoutePages";
 import { Skeleton } from "../components/feedback/states";
@@ -14,12 +15,24 @@ const signIn = async () => ({ Component: (await import("../features/auth/AuthFlo
 const adminHome = async () => ({
   Component: (await import("../features/admin/AdminDashboard")).CareWorkspaceHome,
 });
+const AndroidRuntime =
+  import.meta.env.MODE === "android"
+    ? lazy(() => import("../platform/android/AndroidRuntime"))
+    : null;
 
 export const appRoutes: RouteObject[] = [
   {
     element: (
       <AuthProvider>
-        <Outlet />
+        {AndroidRuntime ? (
+          <Suspense fallback={<Skeleton label="Starting CareCircle" />}>
+            <AndroidRuntime>
+              <Outlet />
+            </AndroidRuntime>
+          </Suspense>
+        ) : (
+          <Outlet />
+        )}
         <ScrollRestoration />
       </AuthProvider>
     ),
@@ -168,6 +181,14 @@ export const appRoutes: RouteObject[] = [
                 Component: (await import("../features/parent/NotificationPreferences"))
                   .NotificationPreferences,
               })),
+              ...(import.meta.env.MODE === "android"
+                ? [
+                    familyRoute("settings/devices", async () => ({
+                      Component: (await import("../platform/android/DeviceSettings"))
+                        .DeviceSettings,
+                    })),
+                  ]
+                : []),
               familyRoute("alerts", async () => ({
                 Component: (await import("../features/admin/Monitoring")).Notifications,
               })),

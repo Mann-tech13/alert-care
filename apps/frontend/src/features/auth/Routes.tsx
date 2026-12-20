@@ -11,6 +11,8 @@ import { listWorkspaces, statusIs } from "./api";
 import { useAuth } from "./context";
 import { description } from "./errors";
 import { safeReturnTo } from "./navigation";
+import { nativeBuild } from "../../platform/mode";
+import { LocalSignOut } from "./LocalSignOut";
 import "./auth.css";
 
 export function SessionGate({ protectedRoute = false }: { protectedRoute?: boolean }) {
@@ -53,6 +55,7 @@ export function SessionGate({ protectedRoute = false }: { protectedRoute?: boole
             </Button>
           }
         />
+        {nativeBuild && <LocalSignOut />}
       </PublicLayout>
     );
   if (protectedRoute && auth.state.status === "unauthenticated")

@@ -10,6 +10,7 @@ import { useFamilyQuery, useFamilyWrite } from "../families/hooks";
 import { ReadError, WriteError } from "../families/ui";
 import { careApi } from "../admin/api";
 import type { Preferences } from "../admin/api";
+import { nativeBuild } from "../../platform/mode";
 
 export function NotificationPreferences() {
   const { state } = useAuth();
@@ -30,7 +31,11 @@ function PreferenceForm({ userId }: { userId: string }) {
       <Link to="/settings">Back to account settings</Link>
       <PageHeader
         title="Notification preferences"
-        description="CareCircle saves these preferences to your account. Device sound and vibration will be available with Android integration."
+        description={
+          nativeBuild
+            ? "These preferences select a reminder channel. Android system settings can override sound and vibration."
+            : "CareCircle saves these account preferences for Android. Web reminders appear in CareCircle."
+        }
       />
       {query.isPending && <Skeleton label="Loading notification preferences" />}
       {query.isError && <ReadError error={query.error} retry={() => void query.refetch()} />}

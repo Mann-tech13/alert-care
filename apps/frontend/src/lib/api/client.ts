@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { config } from "../config";
 
 const meta = z.object({ requestId: z.string() });
@@ -158,4 +158,9 @@ export function createApiClient(transport: Transport = webTransport) {
   };
 }
 
-export const api = createApiClient();
+export const api = createApiClient(
+  import.meta.env.MODE === "android"
+    ? async (url, init) =>
+        (await import("../../platform/android/transport")).androidSession.request(url, init)
+    : webTransport,
+);

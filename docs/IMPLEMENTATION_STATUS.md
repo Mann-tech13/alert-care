@@ -2,19 +2,19 @@
 
 ## Executive summary
 
-- **Last updated** — December 18, 2026
-- **Current phase** — Phase 1 MVP, Step 6.5 WEB Parent and Caregiver
+- **Last updated** — December 20, 2026
+- **Current phase** — Phase 1 MVP, Step 6.6 Android Integration
 - **Repository** — `Mann-tech13/alert-care`
 
 CareCircle helps families coordinate medication reminders. Parents control medical sharing and report their own doses.
 
-| Area                            | Current status                                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend implementation          | All five functional backend milestones are complete.                                                                                              |
-| Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                                             |
-| Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                                       |
-| Web frontend                    | Core WEB Admin, Parent and Caregiver workflows are implemented. Android integration remains pending.                                              |
-| Android client                  | The backend supports Android authentication, installations, and push dispatch. Android application features and device acceptance remain pending. |
+| Area                            | Current status                                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Backend implementation          | All five functional backend milestones are complete.                                                                         |
+| Local backend acceptance        | **PASS.** The backend is ready for independent developer exploration.                                                        |
+| Production deployment readiness | **NOT VERIFIED.** Live integration, operational, privacy, and dependency gates remain open.                                  |
+| Web frontend                    | Core WEB Admin, Parent and Caregiver workflows are implemented. Final frontend acceptance awaits explicit approval.          |
+| Android client                  | The Capacitor client and local debug APK are implemented. Live Firebase delivery and physical-device acceptance remain open. |
 
 The [PRD](prd.md) and [finalized decisions](DECISIONS.md) govern product scope. Repository instructions, local setup, API contracts, and the developer walkthrough are maintained in [AGENTS.md](../AGENTS.md), [README.md](../README.md), [API design](api-design.md), and [Backend handover](BACKEND_HANDOVER.md).
 
@@ -131,6 +131,14 @@ Parent Today displays authorized dose snapshots and server status. Parents can r
 
 Local verification passed 75 frontend and 320 backend tests. The connected workflow used isolated data, mock email and mock push. Both local databases retained matching migration checksums and data snapshots. The frontend uses the existing 69 HTTP operations without backend contract changes. Android packaging and native push remain pending. [Route and API inventory](FRONTEND_ARCHITECTURE.md#web-parent-and-caregiver) · [Step 6.5 verification](design/verification/6.5/README.md)
 
+## Step 6.6 — Android integration
+
+The Android build packages the shared React routes in Capacitor. It uses the existing Android OTP and bearer contracts, an Android Keystore-backed credential store, single-flight refresh rotation, and explicit logout reconciliation. Android settings expose notification permission and owned installations. Foreground handling and notification taps use the existing generic Firebase payload and recheck current account access before opening protected routes.
+
+The Android 15 emulator passed mock OTP sign-in, installation registration, process restart, forced token rotation with the original deadline, and logout with server-side revocation. The 91 frontend, 320 backend, and two native tests passed. Live Firebase delivery, physical-device checks, and full Android runtime acceptance remain unverified.
+
+The WEB build retains its cookie and CSRF transport. OpenAPI and Postman still contain 69 HTTP operations. Both local databases retained 11 matching migration checksums and 28 application tables during isolated testing. The Android debug artifact and verification results are recorded in the [Android handover](ANDROID_HANDOVER.md) and [Step 6.6 verification](design/verification/6.6/README.md).
+
 ## Final local acceptance
 
 The figures below are the recorded results of the December 14, 2026 backend acceptance run. This documentation update did not rerun the application suites.
@@ -156,6 +164,6 @@ Use the [handover guide and API inventory](BACKEND_HANDOVER.md), [Postman collec
 - **Live delivery — NOT VERIFIED.** Mock email and push acceptance passed. Local acceptance made no live Resend or Firebase calls. Provider acceptance, test inbox receipt, actual Android delivery, and Android channel behavior must each be checked with authorized credentials and devices. An ambiguous push may result in a duplicate notification.
 - **Dependencies and driver.** The acceptance audit recorded 19 moderate and 3 high findings overall. Its production tree reported three high records for one Effect advisory through Prisma and `@prisma/config`. No direct use of the affected decoder was found in CareCircle HTTP handlers. Validate a compatible Prisma update before release. The installed PostgreSQL driver queued concurrent calls originating inside Prisma's transaction interpreter during acceptance. Compatibility with `pg` 9 remains open. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
 - **Operations and privacy.** Validate the deployed HTTPS proxy topology and trusted IP configuration. Establish secret rotation, authentication metadata cleanup and retention, data privacy and deletion procedures, backup and restore verification, and pilot load and reliability checks. Keep active rate windows and refresh replay records intact through their required deadlines.
-- **Development gate.** Step 6.6 Android Integration awaits explicit instruction. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
+- **Development gate.** Step 6.7 Final Frontend Acceptance awaits explicit approval. The agreed Phase 1 exclusions include snooze, durable offline response queues, browser push, local alarms, and unscheduled medication logging.
 
 At the start of this documentation update, committed backend acceptance was present at `13ad74f` and `master` was aligned with `origin/master`.

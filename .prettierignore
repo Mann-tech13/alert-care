@@ -1,5 +1,11 @@
 node_modules
 dist
+dist-android
+.android-tools
+apps/frontend/android/**/build
+apps/frontend/android/.gradle
+apps/frontend/android/app/src/main/assets
+apps/frontend/android/capacitor-cordova-android-plugins
 coverage
 .vite
 package-lock.json

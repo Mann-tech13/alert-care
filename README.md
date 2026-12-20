@@ -291,6 +291,8 @@ Admins can open **Home** for their authorized family dashboard, select a Parent,
 
 Parents use **Today**, **History**, and **Profile** in their active family. Caregivers can open authorized Parent dashboards and use **Alerts** for owned follow-ups. Sound and vibration are account preferences under **Settings**. A dose response that loses connectivity stays unconfirmed until CareCircle can verify it or the Parent explicitly retries it. [Parent and Caregiver workflows](docs/FRONTEND_ARCHITECTURE.md#web-parent-and-caregiver)
 
+For Android, configure JDK 21 and SDK 35 and run `npm run android:debug -w @carecircle/frontend`. This builds the Android-mode React assets and the development APK. [Windows setup, emulator connectivity, Firebase, and verification](docs/ANDROID_HANDOVER.md)
+
 Start both applications with `npm run dev`, then open `http://localhost:5173`. The welcome page checks `GET /api/v1/health` and shows one of these states:
 
 - **Checking connection**

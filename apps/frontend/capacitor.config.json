@@ -1,0 +1,12 @@
+{
+  "appId": "com.carecircle.dev",
+  "appName": "CareCircle",
+  "loggingBehavior": "none",
+  "webDir": "dist-android",
+  "server": { "hostname": "localhost", "androidScheme": "https" },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

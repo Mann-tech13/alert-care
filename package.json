@@ -8,6 +8,11 @@
   "engines": {
     "node": "24.x"
   },
+  "overrides": {
+    "@capacitor/cli@7.6.11": {
+      "tar": "8.0.2"
+    }
+  },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names frontend,backend --prefix-colors cyan,magenta \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm run dev --workspace=@carecircle/frontend",

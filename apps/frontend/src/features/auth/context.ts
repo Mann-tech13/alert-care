@@ -18,6 +18,7 @@ export type AuthActions = {
   requestCode: (email: string) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
   logout: () => Promise<void>;
+  localLogout?: () => Promise<void>;
   sessionMutation: <T>(action: (proof: string, signal: AbortSignal) => Promise<T>) => Promise<T>;
   invalidated: () => Promise<void>;
 };
