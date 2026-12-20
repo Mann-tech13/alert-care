@@ -117,6 +117,8 @@ Protected queries stay in memory and use account, workspace, presentation role, 
 
 ## Native Android platform
 
+The [Step 6.7 acceptance report](FINAL_ACCEPTANCE.md) records native runtime coverage separately from shared React and backend tests. The [Android handover](ANDROID_HANDOVER.md) provides local build, test, and connectivity commands.
+
 The Android build packages the existing route tree and feature modules in Capacitor. The Vite Android mode supplies a native shell, Android-only device settings, and a native API transport. The WEB build excludes the bridge and retains its cookie and CSRF behavior.
 
 Native startup validates the protected credential record and revalidates `GET /me`. The refresh coordinator serializes rotation and persists the complete encrypted replacement before releasing requests. Confirmed admission throttling honors Retry-After. An ambiguous result or unresolved marker requires fresh authentication. Feature writes keep their original version and idempotency semantics and are never replayed automatically after an ambiguous network outcome.

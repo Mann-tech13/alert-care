@@ -27,10 +27,13 @@ npm run android:debug -w @carecircle/frontend
 Push-Location apps/frontend/android
 .\gradlew.bat :app:testDebugUnitTest
 .\gradlew.bat :app:connectedDebugAndroidTest
+.\gradlew.bat :app:lintDebug
 Pop-Location
 ```
 
 `android:sync` builds the app with Vite’s Android mode into `apps/frontend/dist-android`, then copies bundled assets into the native project. The normal WEB build still outputs `apps/frontend/dist`. The debug APK path is `apps/frontend/android/app/build/outputs/apk/debug/app-debug.apk`. Check its size with `Get-Item`. Keep build outputs, APKs, local SDK paths and signing material outside version control.
+
+Run asset sync before starting Gradle. Asset sync recreates the generated Cordova plugin module and its lint intermediates. The project's Gradle configuration aligns that module's standalone instrumentation runtime to Capacitor's Kotlin BOM. See the [acceptance report](FINAL_ACCEPTANCE.md) for the unscoped connected test result.
 
 ## Local API and device
 

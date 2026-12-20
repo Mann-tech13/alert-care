@@ -4,6 +4,8 @@ CareCircle helps families coordinate medication reminders remotely, with Parents
 
 ## Development
 
+See the [Phase 1 local acceptance report](docs/FINAL_ACCEPTANCE.md) and [release-readiness assessment](docs/RELEASE_READINESS.md) for verified workflows and deployment prerequisites.
+
 Use Node.js 24 and npm 11 or later.
 
 ### Install

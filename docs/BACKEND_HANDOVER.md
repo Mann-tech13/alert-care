@@ -4,6 +4,8 @@ Use this guide to explore the local API and worker. Use disposable accounts and 
 
 ## Start locally
 
+Use the [Phase 1 acceptance report](FINAL_ACCEPTANCE.md) for current regression and provider evidence and the [release assessment](RELEASE_READINESS.md) for deployment prerequisites.
+
 Install Node.js 24 with npm, Docker with Compose, and Postman Desktop with its local agent if you want to use the collection. Run these commands from the repository root.
 
 ```sh

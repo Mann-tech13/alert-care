@@ -4,6 +4,8 @@ Project **CareCircle Mobile App Design System**, ID `14634541401179098960`. This
 
 ## Authentication
 
+The [Step 6.7 visual verification record](verification/6.7/README.md) lists representative captures and review limits.
+
 | Stitch screen                 | Screen ID                          | Local references                                                                                                                    | Proposed route    | Role  | Purpose                                      | Backend operations                                                             |
 | ----------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----- | -------------------------------------------- | ------------------------------------------------------------------------------ |
 | CareCircle — Welcome          | `9f8f26d7b761460b999b17f0b31fc3bb` | [Screenshot](stitch/authentication/welcome/screenshot.jpg) · [HTML](stitch/authentication/welcome/reference.html)                   | `/welcome`        | Guest | Entry to sign-in or invitation flow          | `Client navigation`                                                            |
